@@ -38,6 +38,9 @@ import {
   User as UserIcon,
   Shield,
   Layers,
+  Stethoscope,
+  UserCheck,
+  Check,
 } from "lucide-react";
 import { Row, navigate, api, setSession } from "./api";
 import { TaskNotificationCenter } from "./clinicalTasks";
@@ -233,12 +236,12 @@ export function AppShell({
   const currentFacility = facilities.find((f) => f.id === currentBranch) || facilities[0];
 
   const quickRoles = [
-    { role: "Doctor", email: "doctor@demo.local" },
-    { role: "Assistant", email: "assistant@demo.local" },
-    { role: "Therapist", email: "therapist@demo.local" },
-    { role: "Reception", email: "reception@demo.local" },
-    { role: "Billing", email: "billing@demo.local" },
-    { role: "Admin", email: "admin@demo.local" },
+    { role: "Doctor", email: "doctor@demo.local", icon: Stethoscope },
+    { role: "Assistant", email: "assistant@demo.local", icon: UserCheck },
+    { role: "Therapist", email: "therapist@demo.local", icon: HeartPulse },
+    { role: "Reception", email: "reception@demo.local", icon: Users },
+    { role: "Billing", email: "billing@demo.local", icon: IndianRupee },
+    { role: "Admin", email: "admin@demo.local", icon: Shield },
   ];
 
   // Quick modules list for Command Palette
@@ -341,11 +344,16 @@ export function AppShell({
                 <span className="truncate max-w-[260px] text-left">
                   {currentFacility?.name.replace(/^Heal Your Heart\s*[·-]?\s*/i, "") || "Select Branch"}
                 </span>
-                <ChevronDown size={13} className="text-slate-500 shrink-0" />
+                <ChevronDown
+                  size={13}
+                  className={`text-slate-500 shrink-0 transition-transform duration-150 ${
+                    branchMenuOpen ? "rotate-180 text-[#0B6E75]" : "rotate-0"
+                  }`}
+                />
               </button>
 
               {branchMenuOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5 divide-y divide-slate-100 text-xs">
+                <div className="ehr-dropdown-fade absolute left-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5 divide-y divide-slate-100 text-xs">
                   <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Select Practice Branch
                   </div>
@@ -595,97 +603,136 @@ export function AppShell({
               </button>
 
               {userMenuOpen && (
-                <div className="charm-user-popup absolute right-0 top-full mt-2 w-64 bg-white border border-[#CBD5E1] rounded-xl shadow-xl z-50 py-2 divide-y divide-[#F1F5F9] text-xs">
+                <div className="absolute right-0 top-full mt-2 w-[280px] bg-white border border-slate-200/90 rounded-2xl shadow-[0_12px_36px_-6px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] z-50 overflow-hidden divide-y divide-slate-100 text-xs animate-in fade-in zoom-in-95 duration-100">
                   {/* User Profile Header */}
-                  <div className="px-3.5 py-2.5">
-                    <div className="font-bold text-[#0F172A] text-sm">{user.name}</div>
-                    <div className="flex items-center gap-1.5 text-[#64748B] text-[11px] mt-0.5">
-                      <span className="charm-role-bracket font-semibold text-[var(--color-primary-clinical,#0B6E75)]">
-                        [{user.role}]
-                      </span>
-                      <span>·</span>
-                      <span className="truncate">{user.email}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#059669] font-medium mt-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
-                      <span>{currentFacility?.name.replace("Heal Your Heart · ", "") || "Branch"}</span>
+                  <div className="p-3.5 bg-gradient-to-b from-slate-50/80 to-white">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0B6E75] to-[#085055] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                        {user.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-slate-900 text-[13.5px] truncate leading-tight">
+                          {user.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                          {user.email}
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] font-medium text-slate-600 bg-slate-100/80 border border-slate-200/70 rounded-md px-2 py-0.5 w-fit truncate">
+                          <Building2 size={11} className="text-[#0B6E75] shrink-0" />
+                          <span className="truncate">
+                            {currentFacility?.name.replace(/^Heal Your Heart\s*[·-]?\s*/i, "") || "Branch"}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                   {/* Switch Demo Role */}
-                  <div className="px-3.5 py-2">
-                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider block mb-1.5">
-                      Switch Demo Role
-                    </span>
-                    <div className="grid grid-cols-2 gap-1">
-                      {quickRoles.map((qr) => (
-                        <button
-                          key={qr.role}
-                          type="button"
-                          onClick={() => {
-                            setUserMenuOpen(false);
-                            if (onSwitchRole) onSwitchRole(qr.email);
-                          }}
-                          className={`text-left px-2 py-1 rounded text-[11px] transition-colors ${
-                            user.role.toLowerCase() === qr.role.toLowerCase()
-                              ? "bg-[#E8F4F3] font-bold text-[var(--color-primary-clinical,#0B6E75)]"
-                              : "text-[#334155] hover:bg-[#F1F5F9]"
-                          }`}
-                        >
-                          {qr.role}
-                        </button>
-                      ))}
+                  <div className="p-3">
+                    <div className="flex items-center justify-between mb-2 px-0.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        Switch Demo Role
+                      </span>
+                      <span className="text-[10.5px] font-semibold text-[#0B6E75] bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200/60">
+                        {user.role}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-50/80 border border-slate-100 rounded-xl">
+                      {quickRoles.map((qr) => {
+                        const Icon = qr.icon;
+                        const isCurrent = user.role.toLowerCase() === qr.role.toLowerCase();
+                        return (
+                          <button
+                            key={qr.role}
+                            type="button"
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              if (onSwitchRole) onSwitchRole(qr.email);
+                            }}
+                            className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] transition-all cursor-pointer ${
+                              isCurrent
+                                ? "bg-white text-[#0B6E75] font-semibold shadow-xs border border-teal-600/30"
+                                : "text-slate-600 hover:text-slate-900 hover:bg-white/80 border border-transparent font-medium"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 truncate">
+                              <Icon size={13} className={isCurrent ? "text-[#0B6E75]" : "text-slate-400"} />
+                              <span className="truncate">{qr.role}</span>
+                            </div>
+                            {isCurrent && <Check size={12} className="text-[#0B6E75] shrink-0" />}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  {/* Practice Links */}
-                  <div className="py-1">
+                  {/* Navigation & Preferences */}
+                  <div className="p-1.5 space-y-0.5">
                     <button
                       type="button"
-                      className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] text-[#334155] transition-colors"
+                      className="w-full px-2.5 py-2 text-left flex items-center justify-between rounded-lg hover:bg-slate-50 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer group"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate("/settings");
                       }}
                     >
-                      <Settings size={14} className="text-[#64748B]" />
-                      <span>Settings & Preferences</span>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500 group-hover:text-[#0B6E75] group-hover:bg-teal-50 transition-colors">
+                          <Settings size={13} />
+                        </div>
+                        <span className="font-medium text-[12px]">Settings & Preferences</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Alt+S</span>
                     </button>
+
                     <button
                       type="button"
-                      className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] text-[#334155] transition-colors"
+                      className="w-full px-2.5 py-2 text-left flex items-center justify-between rounded-lg hover:bg-slate-50 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer group"
                       onClick={() => {
                         setUserMenuOpen(false);
                         setShortcutsModalOpen(true);
                       }}
                     >
-                      <Keyboard size={14} className="text-[#64748B]" />
-                      <span>Keyboard Shortcuts</span>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500 group-hover:text-[#0B6E75] group-hover:bg-teal-50 transition-colors">
+                          <Keyboard size={13} />
+                        </div>
+                        <span className="font-medium text-[12px]">Keyboard Shortcuts</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">?</span>
                     </button>
+
                     <button
                       type="button"
-                      className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#F8FAFC] text-[#334155] transition-colors"
+                      className="w-full px-2.5 py-2 text-left flex items-center justify-between rounded-lg hover:bg-slate-50 text-slate-700 hover:text-slate-900 transition-colors cursor-pointer group"
                       onClick={() => {
                         setUserMenuOpen(false);
                         notify("Screen locked. Re-enter credentials to continue.");
                       }}
                     >
-                      <Lock size={14} className="text-[#64748B]" />
-                      <span>Lock Screen</span>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-500 group-hover:text-[#0B6E75] group-hover:bg-teal-50 transition-colors">
+                          <Lock size={13} />
+                        </div>
+                        <span className="font-medium text-[12px]">Lock Workstation</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Alt+L</span>
                     </button>
                   </div>
 
                   {/* Sign Out */}
-                  <div className="py-1">
+                  <div className="p-1.5">
                     <button
                       type="button"
-                      className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 hover:bg-[#FEF2F2] text-[#B83B4A] transition-colors font-medium"
+                      className="w-full px-2.5 py-2 text-left flex items-center gap-2.5 rounded-lg hover:bg-red-50 text-red-600 transition-colors font-medium text-[12px] cursor-pointer group"
                       onClick={async () => {
                         setUserMenuOpen(false);
                         await onLogout();
                       }}
                     >
-                      <LogOut size={14} />
+                      <div className="w-6 h-6 rounded-md bg-red-50 group-hover:bg-red-100/80 flex items-center justify-center text-red-600 transition-colors">
+                        <LogOut size={13} />
+                      </div>
                       <span>Sign Out</span>
                     </button>
                   </div>

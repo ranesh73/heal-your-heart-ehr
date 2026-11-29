@@ -8,6 +8,7 @@ import {
   IndianRupee,
   MessageSquare,
   ShieldCheck,
+  ArrowLeft,
 } from "lucide-react";
 import { navigate } from "../api";
 import { AnimatedArrowButton } from "../AnimatedArrowButton";
@@ -88,7 +89,7 @@ export function SettingsLayout({
         aria-label="Settings Navigation"
         className="w-[264px] shrink-0 h-full overflow-y-auto border-r border-slate-200 bg-white p-4 flex flex-col select-none"
       >
-        {/* Back to Homepage Button (Clean, no weird outer rectangular box) */}
+        {/* Back to Homepage Button with Animated Arrow */}
         <div className="mb-4 px-1 pt-1">
           <AnimatedArrowButton
             direction="left"
@@ -186,8 +187,8 @@ export function SettingsLayout({
           })}
         </div>
 
-        {/* Active Settings Content Card */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex-1 min-h-0">
+        {/* Active Settings Content Card (Flexible height, no content cutoff or bottom bleeding) */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] min-h-[calc(100vh-210px)] shrink-0 w-full mb-8">
           {children}
         </div>
       </section>

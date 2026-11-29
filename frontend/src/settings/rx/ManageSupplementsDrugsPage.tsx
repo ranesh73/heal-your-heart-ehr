@@ -1297,6 +1297,7 @@ export function ManageSupplementsDrugsPage() {
                           {/* Action Dropdown Menu */}
                           {isMenuOpen && (
                             <div
+                              className="ehr-dropdown-fade"
                               style={{
                                 position: "absolute",
                                 right: 0,

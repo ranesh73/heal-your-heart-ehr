@@ -20,11 +20,12 @@ import {
 } from "lucide-react";
 import { ViewTemplateModal } from "./patients";
 import { formatDoctorName } from "./clinicalWorkflows";
-import { CharmPracticeBilling } from "./charmPatientBilling";
+import { BillingGlobalWorkspace } from "./BillingGlobalWorkspace";
 import { PatientWorkflowProgressBar } from "./clinicalTasks";
 import { PatientAlertBadgePopover } from "./patientAlerts";
 import { CalendarStickyNotePopover } from "./patientQuickNotes";
 import { ClinicalAnalyticsPage } from "./clinicalAnalytics";
+import { ClinicalSelect } from "./ClinicalSelect";
 import {
   api,
   branch,
@@ -2312,63 +2313,54 @@ function Schedule() {
                 <div className="charm-cal-popover-row">
                   <div className="charm-cal-popover-field">
                     <span>Color code events by</span>
-                    <select
+                    <ClinicalSelect
                       value={calSettings.colorByEvents}
-                      onChange={(e) => setCalSettings({ ...calSettings, colorByEvents: e.target.value })}
-                    >
-                      <option value="Event Type">Event Type</option>
-                      <option value="Provider">Provider</option>
-                    </select>
+                      onChange={(val) => setCalSettings({ ...calSettings, colorByEvents: typeof val === "object" ? val.target.value : val })}
+                      options={["Event Type", "Provider"]}
+                      className="w-full"
+                    />
                   </div>
                   <div className="charm-cal-popover-field">
                     <span>View schedules for</span>
-                    <select
+                    <ClinicalSelect
                       value={calSettings.viewSchedulesFor}
-                      onChange={(e) => setCalSettings({ ...calSettings, viewSchedulesFor: e.target.value })}
-                    >
-                      <option value="Current Facility">Current Facility</option>
-                      <option value="All Facilities">All Facilities</option>
-                    </select>
+                      onChange={(val) => setCalSettings({ ...calSettings, viewSchedulesFor: typeof val === "object" ? val.target.value : val })}
+                      options={["Current Facility", "All Facilities"]}
+                      className="w-full"
+                    />
                   </div>
                 </div>
                 <div className="charm-cal-popover-row">
                   <div className="charm-cal-popover-field">
                     <span>Default View</span>
-                    <select
+                    <ClinicalSelect
                       value={calSettings.defaultView}
-                      onChange={(e) => {
-                        setCalSettings({ ...calSettings, defaultView: e.target.value });
-                        setView(e.target.value);
+                      onChange={(val) => {
+                        const v = typeof val === "object" ? val.target.value : val;
+                        setCalSettings({ ...calSettings, defaultView: v });
+                        setView(v);
                       }}
-                    >
-                      <option value="List View">List View</option>
-                      <option value="Day">Day</option>
-                      <option value="Week">Week</option>
-                      <option value="Month">Month</option>
-                    </select>
+                      options={["List View", "Day", "Week", "Month"]}
+                      className="w-full"
+                    />
                   </div>
                   <div className="charm-cal-popover-field">
                     <span>Time Slot</span>
-                    <select
+                    <ClinicalSelect
                       value={calSettings.timeSlot}
-                      onChange={(e) => setCalSettings({ ...calSettings, timeSlot: e.target.value })}
-                    >
-                      <option value="10 minutes">10 minutes</option>
-                      <option value="15 minutes">15 minutes</option>
-                      <option value="20 minutes">20 minutes</option>
-                      <option value="30 minutes">30 minutes</option>
-                    </select>
+                      onChange={(val) => setCalSettings({ ...calSettings, timeSlot: typeof val === "object" ? val.target.value : val })}
+                      options={["10 minutes", "15 minutes", "20 minutes", "30 minutes"]}
+                      className="w-full"
+                    />
                   </div>
                   <div className="charm-cal-popover-field">
                     <span>Color code appointments by</span>
-                    <select
+                    <ClinicalSelect
                       value={calSettings.colorByAppts}
-                      onChange={(e) => setCalSettings({ ...calSettings, colorByAppts: e.target.value })}
-                    >
-                      <option value="Provider">Provider</option>
-                      <option value="Status">Status</option>
-                      <option value="Visit Type">Visit Type</option>
-                    </select>
+                      onChange={(val) => setCalSettings({ ...calSettings, colorByAppts: typeof val === "object" ? val.target.value : val })}
+                      options={["Provider", "Status", "Visit Type"]}
+                      className="w-full"
+                    />
                   </div>
                 </div>
               </div>
@@ -2652,82 +2644,47 @@ function Schedule() {
                   {view === "List View" && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
                       <span style={{ fontWeight: 500 }}>Sort by</span>
-                      <select
+                      <ClinicalSelect
                         value={calSortBy}
-                        onChange={(e) => setCalSortBy(e.target.value as any)}
+                        onChange={(val) => setCalSortBy(typeof val === "object" ? val.target.value : val)}
                         aria-label="Sort appointments by"
-                        style={{
-                          padding: "3px 8px",
-                          fontSize: 12,
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 3,
-                          background: "#fff",
-                          color: "#0f172a",
-                          fontWeight: 500,
-                          cursor: "pointer",
-                          outline: "none",
-                        }}
-                      >
-                        <option value="Time">Time</option>
-                        <option value="Token">Token</option>
-                        <option value="Status">Status</option>
-                        <option value="Resource">Resource</option>
-                        <option value="Provider">Provider</option>
-                      </select>
+                        options={["Time", "Token", "Status", "Resource", "Provider"]}
+                        className="w-28"
+                      />
                     </div>
                   )}
 
                   {(view === "Day" || view === "EECP Treatment") && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
                       <span style={{ fontWeight: 500 }}>View</span>
-                      <select
+                      <ClinicalSelect
                         value={view === "EECP Treatment" ? "Resource View" : dayViewMode}
-                        onChange={(e) => {
-                          if (view !== "EECP Treatment") setDayViewMode(e.target.value as any);
+                        onChange={(val) => {
+                          const v = typeof val === "object" ? val.target.value : val;
+                          if (view !== "EECP Treatment") setDayViewMode(v as any);
                         }}
                         aria-label="Day view mode"
                         disabled={view === "EECP Treatment"}
-                        style={{
-                          padding: "3px 8px",
-                          fontSize: 12,
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 3,
-                          background: "#fff",
-                          color: "#0f172a",
-                          fontWeight: 500,
-                          cursor: view === "EECP Treatment" ? "default" : "pointer",
-                          outline: "none",
-                        }}
-                      >
-                        <option value="Resource View">Resource View</option>
-                        {view !== "EECP Treatment" && <option value="Provider View">Provider View</option>}
-                      </select>
+                        options={
+                          view === "EECP Treatment"
+                            ? ["Resource View"]
+                            : ["Resource View", "Provider View"]
+                        }
+                        className="w-36"
+                      />
                     </div>
                   )}
 
                   {view === "Week" && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
                       <span style={{ fontWeight: 500 }}>Showing working hours of</span>
-                      <select
+                      <ClinicalSelect
                         value={weekWorkingHoursProvider || (staff[0]?.id || "")}
-                        onChange={(e) => setWeekWorkingHoursProvider(e.target.value)}
+                        onChange={(val) => setWeekWorkingHoursProvider(typeof val === "object" ? val.target.value : val)}
                         aria-label="Showing working hours of provider"
-                        style={{
-                          padding: "3px 8px",
-                          fontSize: 12,
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 3,
-                          background: "#fff",
-                          color: "#0f172a",
-                          fontWeight: 500,
-                          cursor: "pointer",
-                          outline: "none",
-                        }}
-                      >
-                        {staff.map((s) => (
-                          <option key={s.id} value={s.id}>{s.name}</option>
-                        ))}
-                      </select>
+                        options={staff.map((s) => ({ value: s.id, label: s.name }))}
+                        className="w-44"
+                      />
                     </div>
                   )}
                 </div>
@@ -5468,7 +5425,11 @@ export function CalendarPage() {
 }
 
 export function BillingPage() {
-  return <CharmPracticeBilling />;
+  return (
+    <div className="w-full">
+      <BillingGlobalWorkspace isGlobal={true} />
+    </div>
+  );
 }
 
 export function InventoryPage() {

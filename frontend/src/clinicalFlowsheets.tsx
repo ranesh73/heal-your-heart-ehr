@@ -4,6 +4,7 @@ import { Download, Edit2, MoreHorizontal, Plus, Printer, TrendingUp, Trash2 } fr
 import { api, localInput, Row, toISO } from "./api";
 import { useApp } from "./context";
 import { Button, Empty, ErrorBox, Loading, Modal } from "./ui";
+import { ClinicalSelect } from "./ClinicalSelect";
 
 type FlowField = {
   key: string;
@@ -345,15 +346,13 @@ export function ClinicalFlowsheets({
     <div className="clinical-flowsheet-container">
       <div className="clinical-flowsheet-header">
         <div className="clinical-flowsheet-selector">
-          <select
+          <ClinicalSelect
             aria-label="Flowsheet template"
             value={templateSlug}
-            onChange={(event) => setTemplateSlug(event.target.value)}
-          >
-            {templates.map((item) => (
-              <option key={item.id} value={item.slug}>{item.name}</option>
-            ))}
-          </select>
+            onChange={(val) => setTemplateSlug(typeof val === "object" ? val.target.value : val)}
+            options={templates.map((item) => ({ value: item.slug, label: item.name }))}
+            className="min-w-[200px]"
+          />
           {writable && (
             <button type="button" aria-label="Add Flowsheets" title="Add Flowsheets" onClick={openTemplateCatalog}>
               <Plus size={16} />
@@ -396,12 +395,12 @@ export function ClinicalFlowsheets({
                           <span>{formatted.date}</span>
                           <small>{formatted.time}</small>
                         </div>
-                      {writable && (
-                        <div className="flowsheet-entry-actions">
-                          <button aria-label={`Edit entry from ${formatted.date}`} onClick={() => openEntryForm(entry)}><Edit2 size={14} /></button>
-                          <button aria-label={`Delete entry from ${formatted.date}`} onClick={() => removeEntry(entry)}><Trash2 size={14} /></button>
-                        </div>
-                      )}
+                        {writable && (
+                          <div className="flowsheet-entry-actions">
+                            <button aria-label={`Edit entry from ${formatted.date}`} onClick={() => openEntryForm(entry)}><Edit2 size={14} /></button>
+                            <button aria-label={`Delete entry from ${formatted.date}`} onClick={() => removeEntry(entry)}><Trash2 size={14} /></button>
+                          </div>
+                        )}
                       </div>
                     </th>
                   );

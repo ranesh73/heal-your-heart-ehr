@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { api, branch, navigate, Row } from "./api";
 import { useApp } from "./context";
+import { ClinicalSelect } from "./ClinicalSelect";
 
 // Known standard laboratory reference ranges dictionary for auto-population (matching CharmHealth compendium)
 const KNOWN_LAB_RANGES: Record<string, { min?: number; max?: number; text?: string; unit?: string }> = {
@@ -863,47 +864,33 @@ export function CharmLabOrders({ patientId, encounterId, isGlobal }: CharmLabOrd
           >
             <div>
               <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "4px" }}>Ordered By</div>
-              <select
+              <ClinicalSelect
                 value={filterProvider}
-                onChange={(e) => setFilterProvider(e.target.value)}
-                style={{
-                  padding: "5px 10px",
-                  borderRadius: "4px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "0.85rem",
-                  minWidth: "140px",
-                }}
-              >
-                <option value="all">All</option>
-                {staff
-                  .filter((s) => ["doctor", "assistant"].includes(s.role))
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-              </select>
+                onChange={setFilterProvider}
+                options={[
+                  { value: "all", label: "All" },
+                  ...staff
+                    .filter((s) => ["doctor", "assistant"].includes(s.role))
+                    .map((s) => ({ value: s.id, label: s.name })),
+                ]}
+                style={{ minWidth: "150px" }}
+              />
             </div>
 
             <div>
               <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "4px" }}>Order Status</div>
-              <select
+              <ClinicalSelect
                 value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                style={{
-                  padding: "5px 10px",
-                  borderRadius: "4px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "0.85rem",
-                  minWidth: "150px",
-                }}
-              >
-                <option value="pending_partial">Pending / Partial</option>
-                <option value="all">All</option>
-                <option value="pending">Pending</option>
-                <option value="partial">Partial</option>
-                <option value="completed">Completed</option>
-              </select>
+                onChange={setFilterStatus}
+                options={[
+                  { value: "pending_partial", label: "Pending / Partial" },
+                  { value: "all", label: "All" },
+                  { value: "pending", label: "Pending" },
+                  { value: "partial", label: "Partial" },
+                  { value: "completed", label: "Completed" },
+                ]}
+                style={{ minWidth: "160px" }}
+              />
             </div>
 
             <div style={{ flex: 1, maxWidth: "340px" }}>
@@ -1378,45 +1365,31 @@ export function CharmLabOrders({ patientId, encounterId, isGlobal }: CharmLabOrd
           >
             <div>
               <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "4px" }}>Reviewer</div>
-              <select
+              <ClinicalSelect
                 value={filterReviewer}
-                onChange={(e) => setFilterReviewer(e.target.value)}
-                style={{
-                  padding: "5px 10px",
-                  borderRadius: "4px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "0.85rem",
-                  minWidth: "140px",
-                }}
-              >
-                <option value="all">All</option>
-                {staff
-                  .filter((s) => ["doctor", "assistant"].includes(s.role))
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-              </select>
+                onChange={setFilterReviewer}
+                options={[
+                  { value: "all", label: "All" },
+                  ...staff
+                    .filter((s) => ["doctor", "assistant"].includes(s.role))
+                    .map((s) => ({ value: s.id, label: s.name })),
+                ]}
+                style={{ minWidth: "150px" }}
+              />
             </div>
 
             <div>
               <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "4px" }}>Status</div>
-              <select
+              <ClinicalSelect
                 value={filterResultStatus}
-                onChange={(e) => setFilterResultStatus(e.target.value)}
-                style={{
-                  padding: "5px 10px",
-                  borderRadius: "4px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "0.85rem",
-                  minWidth: "150px",
-                }}
-              >
-                <option value="unsigned">Unsigned</option>
-                <option value="all">All</option>
-                <option value="signed">Signed</option>
-              </select>
+                onChange={setFilterResultStatus}
+                options={[
+                  { value: "unsigned", label: "Unsigned" },
+                  { value: "all", label: "All" },
+                  { value: "signed", label: "Signed" },
+                ]}
+                style={{ minWidth: "150px" }}
+              />
             </div>
 
             <div style={{ flex: 1, maxWidth: "340px" }}>
@@ -1634,6 +1607,7 @@ export function CharmLabOrders({ patientId, encounterId, isGlobal }: CharmLabOrd
 
                             {isMenuOpen && (
                               <div
+                                className="ehr-dropdown-fade"
                                 style={{
                                   position: "absolute",
                                   right: 0,
@@ -2631,7 +2605,7 @@ function PastLabOrdersModal({
 // ==========================================
 // MODAL: PLOT PARAMETER TRENDS
 // ==========================================
-function PlotModal({
+export function PlotModal({
   order,
   patient,
   allOrders,
@@ -2802,7 +2776,7 @@ function PlotModal({
 // ==========================================
 // SCREEN: ADD / EDIT LAB ORDER REQUISITION BUILDER
 // ==========================================
-function AddLabOrderScreen({
+export function AddLabOrderScreen({
   patientId,
   encounterId,
   labCatalogs,
@@ -3693,7 +3667,7 @@ function TemplatesModal({
 // ==========================================
 // PARSING HELPERS FOR LAB RESULT IMPORT
 // ==========================================
-function parseCsvResults(csvText: string): Array<{
+export function parseCsvResults(csvText: string): Array<{
   test_name: string;
   parameter: string;
   value: string;
@@ -3824,7 +3798,7 @@ function parseCsvResults(csvText: string): Array<{
   return results;
 }
 
-function parseJsonResults(jsonText: string): Array<{
+export function parseJsonResults(jsonText: string): Array<{
   test_name: string;
   parameter: string;
   value: string;
@@ -3855,7 +3829,7 @@ function parseJsonResults(jsonText: string): Array<{
 // ==========================================
 // SCREEN: IMPORT LAB RESULTS (AUTHENTIC CHARMHEALTH LAB ORDERS ACTION)
 // ==========================================
-function ImportResultsScreen({
+export function ImportResultsScreen({
   order,
   labCatalogs,
   onCancel,
@@ -4995,7 +4969,7 @@ function ImportResultsScreen({
 // ==========================================
 // SCREEN: EDIT LAB RESULT (AUTHENTIC CHARMHEALTH PARITY - RESULTS TAB)
 // ==========================================
-function EditLabResultScreen({
+export function EditLabResultScreen({
   order,
   labCatalogs,
   onCancel,
@@ -5715,7 +5689,7 @@ function EditLabResultScreen({
 // ==========================================
 // SCREEN: ADD LAB RESULT (AUTHENTIC CHARMHEALTH FRAME 42 / 50 PARITY)
 // ==========================================
-function AddLabResultScreen({
+export function AddLabResultScreen({
   patientId,
   labCatalogs,
   onCancel,
@@ -6536,7 +6510,7 @@ function AddLabResultScreen({
 // ==========================================
 // PRINTABLE REQUISITION VIEW
 // ==========================================
-function PrintRequisitionView({
+export function PrintRequisitionView({
   order,
   patientId,
   onClose,

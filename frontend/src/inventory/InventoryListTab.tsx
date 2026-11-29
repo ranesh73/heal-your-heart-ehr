@@ -25,6 +25,7 @@ import { ProductDetailsModal } from "./ProductDetailsModal";
 import { BatchListModal } from "./BatchListModal";
 import { StockMovementModal } from "./StockMovementModal";
 import { AddStockModal } from "./AddStockModal";
+import { ClinicalSelect } from "../ClinicalSelect";
 
 export interface InventoryListTabProps {
   categories: Array<{ id: string; name: string }>;
@@ -208,55 +209,35 @@ export function InventoryListTab({
       >
         {/* 1. Category Dropdown (Default: All) */}
         <div style={{ minWidth: 180 }}>
-          <select
+          <ClinicalSelect
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "7px 12px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-              background: "#ffffff",
-              color: "#1e293b",
-              fontWeight: 500,
-            }}
+            onChange={setCategoryFilter}
+            options={[
+              { value: "all", label: "All" },
+              ...categories.map((c) => ({ value: c.name, label: c.name })),
+            ]}
             aria-label="Filter by Category"
-          >
-            <option value="all">All</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            className="w-full"
+          />
         </div>
 
         {/* 2. Status Dropdown (Default: Active) */}
         <div style={{ minWidth: 160 }}>
-          <select
+          <ClinicalSelect
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "7px 12px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              fontSize: 13,
-              background: "#ffffff",
-              color: "#1e293b",
-              fontWeight: 500,
-            }}
+            onChange={setStatusFilter}
+            options={[
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+              { value: "all", label: "All" },
+              { value: "in_stock", label: "In Stock" },
+              { value: "low_stock", label: "Low Stock" },
+              { value: "out_of_stock", label: "Out of Stock" },
+              { value: "expired", label: "Expired" },
+            ]}
             aria-label="Filter by Status"
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="all">All</option>
-            <option value="in_stock">In Stock</option>
-            <option value="low_stock">Low Stock</option>
-            <option value="out_of_stock">Out of Stock</option>
-            <option value="expired">Expired</option>
-          </select>
+            className="w-full"
+          />
         </div>
 
         {/* 3. Product Search Field */}
@@ -561,8 +542,8 @@ export function InventoryListTab({
                   item.order_quantity > 0
                     ? item.order_quantity
                     : stockQty <= reorderLvl && reorderLvl > 0
-                    ? reorderLvl * 2 - stockQty
-                    : "--";
+                      ? reorderLvl * 2 - stockQty
+                      : "--";
 
                 return (
                   <tr
@@ -737,6 +718,7 @@ export function InventoryListTab({
                         {/* Three-Dot Menu Dropdown */}
                         {isMenuOpen && (
                           <div
+                            className="ehr-dropdown-fade"
                             onClick={(e) => e.stopPropagation()}
                             style={{
                               position: "absolute",

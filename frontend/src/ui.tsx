@@ -165,7 +165,8 @@ export function Modal({
           c.includes("charm-modal-form") ||
           c.includes("charm-modal-scroll-body") ||
           c.includes("charm-modal-footer") ||
-          c.includes("charm-dialog-body")
+          c.includes("charm-dialog-body") ||
+          c.includes("charm-rx-modal")
         );
       }
       return false;

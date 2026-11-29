@@ -23,6 +23,7 @@ import {
   today,
 } from "./api";
 import { useApp } from "./context";
+import { ClinicalSelect } from "./ClinicalSelect";
 import {
   AddButton,
   Badge,
@@ -50,13 +51,13 @@ function PlanForm({
   const fields: Field[] = [
     ...(!patientId
       ? [
-          {
-            name: "patient_id",
-            label: "Patient",
-            type: "patient",
-            required: true,
-          },
-        ]
+        {
+          name: "patient_id",
+          label: "Patient",
+          type: "patient",
+          required: true,
+        },
+      ]
       : []),
     { name: "program", label: "Treatment program", required: true },
     {
@@ -673,17 +674,16 @@ export function EECPPatient({
     >
       {plans.length > 1 && (
         <div className="toolbar">
-          <select
+          <ClinicalSelect
             aria-label="Treatment plan"
             value={plan?.id}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            {plans.map((p: Row) => (
-              <option key={p.id} value={p.id}>
-                {p.program} · {day(p.start_date)}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelected(typeof val === "object" ? val.target.value : val)}
+            options={plans.map((p: Row) => ({
+              value: p.id,
+              label: `${p.program} · ${day(p.start_date)}`,
+            }))}
+            className="min-w-[200px]"
+          />
         </div>
       )}
       {plan ? (

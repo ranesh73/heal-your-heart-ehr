@@ -61,27 +61,28 @@ import {
 } from "./ui";
 
 import { CharmLabOrders } from "./charmLabOrders";
-import { CharmImages } from "./charmImages";
+import { LabsGlobalWorkspace } from "./LabsGlobalWorkspace";
+import { ImagesGlobalWorkspace } from "./ImagesGlobalWorkspace";
 import { CharmInjectionsGlobal } from "./charmInjectionsGlobal";
 
 /* ==========================================================================
-   1. LABS & DIAGNOSTIC RESULTS MODULE (/labs) - CHARMHEALTH GLOBAL REPLICA
+   1. LABS & DIAGNOSTIC RESULTS MODULE (/labs)
    ========================================================================== */
 export function LabsPage() {
   return (
-    <div className="charm-module-wrap">
-      <CharmLabOrders isGlobal={true} />
+    <div className="w-full">
+      <LabsGlobalWorkspace />
     </div>
   );
 }
 
 /* ==========================================================================
-   2. CARDIOLOGY IMAGING MODULE (/images) - CHARMHEALTH GLOBAL REPLICA
+   2. CARDIOLOGY IMAGING MODULE (/images)
    ========================================================================== */
 export function ImagesPage() {
   return (
-    <div className="charm-module-wrap">
-      <CharmImages isGlobal={true} />
+    <div className="w-full">
+      <ImagesGlobalWorkspace />
     </div>
   );
 }

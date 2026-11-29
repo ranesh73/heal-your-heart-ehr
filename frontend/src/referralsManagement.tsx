@@ -2118,6 +2118,15 @@ export function PatientReferralsTab({
   const { data: referrals = [], isLoading, refetch } = useQuery<ReferralData[]>({
     queryKey: ["patient-referrals", patient.id, tab],
     queryFn: () => api(`/patients/${patient.id}/referrals?direction=${tab}`),
+    placeholderData: (prev) => prev,
+  });
+  const { data: outList = [] } = useQuery<ReferralData[]>({
+    queryKey: ["patient-referrals", patient.id, "out"],
+    queryFn: () => api(`/patients/${patient.id}/referrals?direction=out`),
+  });
+  const { data: inList = [] } = useQuery<ReferralData[]>({
+    queryKey: ["patient-referrals", patient.id, "in"],
+    queryFn: () => api(`/patients/${patient.id}/referrals?direction=in`),
   });
 
   const buttonLabel = tab === "out" ? "+ Referral Out" : "+ Referral In";
@@ -2164,102 +2173,126 @@ export function PatientReferralsTab({
   }
 
   return (
-    <div className="charm-patient-referrals-tab">
-      {/* Top Header Bar & Tabs */}
-      <div className="charm-tab-header-strip">
-        <div className="charm-referral-tabs-left">
-          <button
-            type="button"
-            className={`charm-subtab-btn ${tab === "out" ? "active" : ""}`}
-            onClick={() => setTab("out")}
-          >
-            Referral Out
-          </button>
-          <button
-            type="button"
-            className={`charm-subtab-btn ${tab === "in" ? "active" : ""}`}
-            onClick={() => setTab("in")}
-          >
-            Referral In
-          </button>
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header Bar */}
+      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[16px] font-semibold text-slate-900">Referrals</h2>
+          <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => setTab("out")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                tab === "out"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Referral Out ({outList.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("in")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                tab === "in"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Referral In ({inList.length})
+            </button>
+          </div>
         </div>
 
         <button
           type="button"
-          className="charm-btn-primary-orange charm-referral-tab-action-btn bg-[#0B6E75] hover:bg-[#09595F] text-white"
-          style={{ backgroundColor: "#0B6E75", color: "#ffffff" }}
           onClick={() => {
             setEditingReferral(null);
             setFormOpen(true);
           }}
+          className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
         >
-          {buttonLabel}
+          <Plus size={14} />
+          <span>{tab === "out" ? "Referral Out" : "Referral In"}</span>
         </button>
       </div>
 
       {/* Referrals Data Table */}
-      <div className="charm-table-container" style={{ marginTop: 12 }}>
-        <table className="charm-data-table">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th style={{ width: "30%" }}>Referral From</th>
-              <th style={{ width: "35%" }}>Referral To</th>
-              <th style={{ width: "18%" }}>Date</th>
-              <th style={{ width: "17%" }}>Response Status</th>
+            <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+              <th className="py-2.5 px-5" style={{ width: "26%" }}>Referral From</th>
+              <th className="py-2.5 px-4" style={{ width: "32%" }}>Referral To &amp; Specialty</th>
+              <th className="py-2.5 px-4" style={{ width: "16%" }}>Date</th>
+              <th className="py-2.5 px-4" style={{ width: "14%" }}>Status</th>
+              <th className="py-2.5 px-5 text-right" style={{ width: "12%" }}>Actions</th>
             </tr>
           </thead>
-          <tbody>
-            {isLoading ? (
+          <tbody className="divide-y divide-slate-100">
+            {isLoading && referrals.length === 0 ? (
               <tr>
-                <td colSpan={4} style={{ textAlign: "center", padding: 32, color: "#94a3b8" }}>
+                <td colSpan={5} className="py-12 text-center text-slate-400 text-[13px]">
                   Loading referrals...
                 </td>
               </tr>
             ) : referrals.length === 0 ? (
               <tr>
-                <td colSpan={4} style={{ textAlign: "center", padding: "48px 16px", color: "#64748b" }}>
-                  No data available
+                <td colSpan={5} className="py-12 text-center text-slate-400 text-[13px]">
+                  No {tab === "out" ? "outgoing" : "incoming"} referrals recorded for this patient.
                 </td>
               </tr>
             ) : (
               referrals.map((r) => {
-                const statusColor =
+                const statusTone =
                   r.response_status === "Reviewed"
-                    ? "#16a34a"
+                    ? "bg-emerald-50 text-emerald-700"
                     : r.response_status === "To Be Reviewed"
-                    ? "#ea580c"
-                    : "#64748b";
+                    ? "bg-amber-50 text-amber-700"
+                    : "bg-slate-100 text-slate-700";
 
                 return (
                   <tr
                     key={r.id}
-                    className="charm-clickable-row"
+                    className="hover:bg-slate-50/70 transition-colors cursor-pointer"
                     onClick={() => setSelectedDetail(r)}
                   >
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{r.referral_from_name}</div>
+                    <td className="py-3 px-5 align-top font-semibold text-slate-900">
+                      {r.referral_from_name}
                     </td>
-                    <td>
-                      <div>
-                        <div style={{ fontWeight: 600 }}>{r.referral_to_name}</div>
-                        {r.request_status === "Draft" && (
-                          <span className="charm-draft-badge">Draft</span>
-                        )}
+                    <td className="py-3 px-4 align-top">
+                      <div className="font-semibold text-slate-900">{r.referral_to_name}</div>
+                      <div className="text-[12px] text-slate-500 mt-0.5">
+                        {r.referral_to_details?.specialty || r.referral_reason || "Specialist Consultation"}
+                        {r.request_status === "Draft" ? " · Draft" : ""}
                       </div>
                     </td>
-                    <td>
-                      <div style={{ color: "#334155" }}>{formatDateDisplay(r.referral_date)}</div>
+                    <td className="py-3 px-4 align-top text-slate-700 whitespace-nowrap tabular-nums">
+                      {formatDateDisplay(r.referral_date)}
                     </td>
-                    <td>
-                      <span
-                        style={{
-                          color: statusColor,
-                          fontWeight: 600,
-                          fontSize: 13,
-                        }}
-                      >
-                        {r.response_status}
+                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusTone}`}>
+                        {r.response_status || r.request_status}
                       </span>
+                    </td>
+                    <td className="py-3 px-5 align-top text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDetail(r)}
+                        className="text-[12px] font-semibold text-[#0B6E75] hover:underline cursor-pointer mr-2.5"
+                      >
+                        View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingReferral(r);
+                          setFormOpen(true);
+                        }}
+                        className="text-[12px] font-medium text-slate-600 hover:underline cursor-pointer"
+                      >
+                        Edit
+                      </button>
                     </td>
                   </tr>
                 );
@@ -2490,9 +2523,9 @@ export function GlobalReferralsPage() {
               referrals.map((r) => {
                 const statusColor =
                   r.response_status === "Reviewed"
-                    ? "#16a34a"
+                    ? "#047857"
                     : r.response_status === "To Be Reviewed"
-                    ? "#ea580c"
+                    ? "#b45309"
                     : "#64748b";
 
                 return (

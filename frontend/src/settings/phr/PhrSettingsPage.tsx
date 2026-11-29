@@ -1324,7 +1324,7 @@ export function PhrSettingsPage({ activeOptionId, onTabChange }: PhrSettingsPage
                 setShowItemModal(true);
               }}
               style={{
-                background: "#FF9800",
+                background: "#0B6E75",
                 color: "#FFFFFF",
                 border: "none",
                 borderRadius: 4,
@@ -1493,7 +1493,7 @@ export function PhrSettingsPage({ activeOptionId, onTabChange }: PhrSettingsPage
                   </button>
                   <button
                     type="submit"
-                    style={{ background: "#FF9800", color: "#FFFFFF", border: "none", borderRadius: 4, padding: "6px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                    style={{ background: "#0B6E75", color: "#FFFFFF", border: "none", borderRadius: 4, padding: "6px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
                   >
                     Save Item
                   </button>

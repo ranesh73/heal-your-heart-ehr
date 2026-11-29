@@ -350,7 +350,7 @@ export function ProviderTimingsPage() {
               onClick={handleSave}
               disabled={saving}
               style={{
-                backgroundColor: "#d97706",
+                backgroundColor: "#0B6E75",
                 color: "#ffffff",
                 border: "none",
                 padding: "8px 24px",
@@ -525,7 +525,7 @@ export function ProviderTimingsPage() {
                   type="button"
                   onClick={handleAddException}
                   style={{
-                    background: "#d97706",
+                    background: "#0B6E75",
                     color: "#fff",
                     border: "none",
                     padding: "7px 18px",

@@ -250,8 +250,10 @@ export function AddPrescriptionModal({
       description="Prescribe medications and supplements with discrete M-A-E-N timing, DAW controls, and pharmacy instructions."
       onClose={onClose}
       wide
+      className="charm-clinical-modal"
     >
-      <div className="charm-rx-modal">
+      <div className="charm-modal-scroll-body">
+        <div className="charm-rx-modal">
         {error && (
           <div className="charm-alert charm-alert-danger">
             <AlertCircle size={16} /> {error}
@@ -662,26 +664,27 @@ export function AddPrescriptionModal({
             <Plus size={15} /> Add Dietary Supplement
           </button>
         </div>
-
-        <div className="charm-modal-footer">
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => handleSave(true)}
-            disabled={saving}
-          >
-            <Printer size={15} style={{ marginRight: 6 }} /> Save & Print Rx
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => handleSave(false)}
-            disabled={saving}
-          >
-            {saving ? "Saving Prescriptions..." : "Save Prescriptions"}
-          </Button>
         </div>
+      </div>
+
+      <div className="charm-modal-footer">
+        <Button variant="secondary" onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => handleSave(true)}
+          disabled={saving}
+        >
+          <Printer size={15} style={{ marginRight: 6 }} /> Save &amp; Print Rx
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => handleSave(false)}
+          disabled={saving}
+        >
+          {saving ? "Saving Prescriptions..." : "Save Prescriptions"}
+        </Button>
       </div>
     </Modal>
   );
@@ -973,211 +976,200 @@ export function MedicationsSection({
   const suppCount = medications.filter((m) => m.status === "active" && m.is_supplement).length;
 
   return (
-    <div className="charm-clinical-section">
-      {/* Subtabs & Action Bar */}
-      <div className="charm-section-header">
-        <div className="charm-subtabs">
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Medications" ? "active" : ""}`}
-            onClick={() => setSubTab("Medications")}
-          >
-            <Pill size={15} /> Medications ({activeCount})
-          </button>
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Supplements" ? "active" : ""}`}
-            onClick={() => setSubTab("Supplements")}
-          >
-            <Activity size={15} /> Supplements ({suppCount})
-          </button>
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header Bar */}
+      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[16px] font-semibold text-slate-900">Medications</h2>
+          <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => setSubTab("Medications")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Medications"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Medications ({activeCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab("Supplements")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Supplements"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Supplements ({suppCount})
+            </button>
+          </div>
         </div>
 
-        <div className="charm-actions-group">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="charm-select-sm"
+            style={{ height: 32, minHeight: 32, padding: "4px 28px 4px 10px", fontSize: 12.5, lineHeight: "1.3" }}
+            className="rounded-md border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#0B6E75]"
           >
             <option value="active">Active {subTab}</option>
             <option value="discontinued">Discontinued</option>
             <option value="all">All Records</option>
           </select>
 
-          <Button
-            variant="secondary"
+          <button
+            type="button"
             onClick={() => setModal("print")}
-            title="Print Rx"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
           >
-            <Printer size={14} style={{ marginRight: 4 }} /> Print Rx
-          </Button>
+            <Printer size={13.5} />
+            <span>Print Rx</span>
+          </button>
 
           {writable && (
             <>
-              <Button
-                variant="secondary"
+              <button
+                type="button"
                 onClick={() => setModal("supplement")}
-                title="Add Supplement"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
               >
-                Supplement
-              </Button>
-              <Button
-                variant="primary"
+                <span>+ Supplement</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setModal("add")}
-                title="Prescribe Medication"
                 aria-label="+ Medication"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
               >
-                <Plus size={15} style={{ marginRight: 4 }} /> Medication
-              </Button>
+                <Plus size={14} />
+                <span>Medication</span>
+              </button>
             </>
           )}
         </div>
       </div>
 
-      {/* CharmHealth Medications Table */}
-      <div className="charm-table-card">
-        <table className="charm-data-table">
+      {/* Unified Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th style={{ width: 40 }}>
-                <input type="checkbox" aria-label="Select all" />
-              </th>
-              <th>Drug Details</th>
-              <th>Timing & Directions</th>
-              <th>Period & Dispense</th>
-              <th>Dates</th>
-              <th>Prescribed By</th>
-              <th>Status</th>
-              {writable && <th style={{ width: 100, textAlign: "right" }}>Actions</th>}
+            <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+              <th className="py-2.5 px-5">Drug Details</th>
+              <th className="py-2.5 px-4">Timing &amp; Directions</th>
+              <th className="py-2.5 px-4">Period &amp; Dispense</th>
+              <th className="py-2.5 px-4">Dates</th>
+              <th className="py-2.5 px-4">Prescribed By</th>
+              <th className="py-2.5 px-4">Status</th>
+              {writable && <th className="py-2.5 px-5 text-right">Actions</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {filteredMeds.length === 0 ? (
               <tr>
-                <td colSpan={writable ? 8 : 7} className="charm-empty-cell">
-                  <div className="charm-empty-state">
-                    <Pill size={28} className="charm-empty-icon" />
-                    <strong>No {subTab.toLowerCase()} found</strong>
-                    <p>
-                      {statusFilter === "active"
-                        ? `No active ${subTab.toLowerCase()} recorded for this patient.`
-                        : `No ${statusFilter} ${subTab.toLowerCase()} records.`}
-                    </p>
-                    {writable && (
-                      <Button
-                        variant="primary"
-                        onClick={() =>
-                          setModal(subTab === "Supplements" ? "supplement" : "add")
-                        }
-                      >
-                        <Plus size={15} style={{ marginRight: 4 }} /> Add {subTab === "Supplements" ? "Supplement" : "Medication"}
-                      </Button>
-                    )}
-                  </div>
+                <td colSpan={writable ? 7 : 6} className="py-12 text-center text-slate-400 text-[13px]">
+                  {statusFilter === "active"
+                    ? `No active ${subTab.toLowerCase()} recorded for this patient.`
+                    : `No ${statusFilter} ${subTab.toLowerCase()} records.`}
                 </td>
               </tr>
             ) : (
               filteredMeds.map((med) => (
-                <tr key={med.id} className={med.status === "discontinued" ? "charm-row-dimmed" : ""}>
-                  <td>
-                    <input type="checkbox" aria-label={`Select ${med.drug_name || med.trade_name || "Medication"}`} />
-                  </td>
-                  <td>
-                    <div className="charm-drug-cell">
-                      <div className="charm-drug-title">
-                        <span className="charm-rx-tag">℞</span>
-                        <strong className="charm-drug-main-name">
-                          {med.drug_name || med.trade_name || med.name || "Prescribed Medication"}
-                        </strong>
-                        {med.daw && <span className="charm-daw-badge">DAW</span>}
-                        {med.is_supplement && (
-                          <span className="charm-supp-badge">SUPPLEMENT</span>
-                        )}
-                      </div>
-                      {med.generic_name && (
-                        <div className="charm-drug-generic">
-                          {med.generic_name}
-                        </div>
+                <tr key={med.id} className={`hover:bg-slate-50/70 transition-colors ${med.status === "discontinued" ? "opacity-65" : ""}`}>
+                  <td className="py-3 px-5 align-top">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-slate-900">
+                        {med.drug_name || med.trade_name || med.name || "Prescribed Medication"}
+                      </span>
+                      {med.daw && (
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                          DAW
+                        </span>
                       )}
-                      <div className="charm-drug-sub">
-                        {(med.dosage || med.dose) ? `${med.dosage || med.dose} · ` : ""}Route: {med.route || "Oral"}
-                      </div>
-                      {med.instructions && (
-                        <div className="charm-drug-instructions">
-                          {med.instructions}
-                        </div>
+                      {med.is_supplement && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#0B6E75]/10 text-[#0B6E75] text-[10px] font-semibold">
+                          Supplement
+                        </span>
                       )}
                     </div>
+                    {med.generic_name && (
+                      <div className="text-[12px] text-slate-500 mt-0.5">{med.generic_name}</div>
+                    )}
+                    <div className="text-[11.5px] text-slate-500 mt-0.5">
+                      {(med.dosage || med.dose) ? `${med.dosage || med.dose} · ` : ""}Route: {med.route || "Oral"}
+                    </div>
+                    {med.instructions && (
+                      <div className="text-[11.5px] text-[#0B6E75] mt-1">
+                        {med.instructions}
+                      </div>
+                    )}
                   </td>
-                  <td>
-                    <div className="charm-timing-cell">
-                      <span className="charm-maen-badge">
-                        {med.maen ||
-                          `${med.morning || 0}-${med.afternoon || 0}-${med.evening || 0
-                          }-${med.night || 0}`}
-                      </span>
-                      <span className="charm-timing-when">
-                        {med.timing_when || "After food"}
-                      </span>
+                  <td className="py-3 px-4 align-top">
+                    <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[12px] font-semibold tabular-nums">
+                      {med.maen || `${med.morning || 0}-${med.afternoon || 0}-${med.evening || 0}-${med.night || 0}`}
+                    </span>
+                    <div className="text-[11.5px] text-slate-500 mt-1">
+                      {med.timing_when || "After food"}
                     </div>
                   </td>
-                  <td>
-                    <div className="charm-dispense-cell">
-                      <div>
-                        <strong>{med.period || (med.duration_days ? `${med.duration_days} Days` : "30 Days")}</strong>
-                      </div>
-                      <div className="charm-text-muted">
-                        Disp: {med.dispense || (med.quantity ? `${med.quantity} ${med.dispense_unit || "Tablets"}` : "—")} · Refills: {med.refills ?? 0}
-                      </div>
+                  <td className="py-3 px-4 align-top">
+                    <div className="font-medium text-slate-800">
+                      {med.period || (med.duration_days ? `${med.duration_days} Days` : "30 Days")}
+                    </div>
+                    <div className="text-[11.5px] text-slate-500 mt-0.5">
+                      Disp: {med.dispense || (med.quantity ? `${med.quantity} ${med.dispense_unit || "Tablets"}` : "—")} · Refills: {med.refills ?? 0}
                     </div>
                   </td>
-                  <td>
-                    <div className="charm-dates-cell">
-                      <div>Start: {med.start_date ? day(med.start_date) : "—"}</div>
-                      <div className="charm-text-muted">
-                        End: {med.end_date ? day(med.end_date) : "—"}
-                      </div>
-                    </div>
+                  <td className="py-3 px-4 align-top whitespace-nowrap text-[12px]">
+                    <div className="text-slate-700">Start: {med.start_date ? day(med.start_date) : "—"}</div>
+                    <div className="text-slate-400 mt-0.5">End: {med.end_date ? day(med.end_date) : "—"}</div>
                   </td>
-                  <td>
-                    <div className="charm-text-primary">
+                  <td className="py-3 px-4 align-top">
+                    <div className="text-slate-800">
                       {med.provider_name ? formatDoctorName(med.provider_name) : "Cardiology Team"}
                     </div>
-                    <small className="charm-text-muted">
+                    <div className="text-[11.5px] text-slate-400 tabular-nums mt-0.5">
                       {med.created_at ? day(med.created_at) : "—"}
-                    </small>
+                    </div>
                   </td>
-                  <td>
-                    <Badge value={med.status || "active"} />
+                  <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                        (med.status || "active") === "active"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {med.status || "active"}
+                    </span>
                   </td>
                   {writable && (
-                    <td style={{ textAlign: "right" }}>
-                      <div className="charm-action-buttons">
+                    <td className="py-3 px-5 align-top text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2.5 text-[12px]">
                         {med.status === "active" && (
                           <button
                             type="button"
-                            className="charm-btn-icon"
-                            title="Discontinue Medication"
                             onClick={() => {
                               setSelectedMed(med);
                               setModal("discontinue");
                             }}
+                            className="font-medium text-amber-700 hover:underline cursor-pointer"
                           >
-                            <X size={15} style={{ color: "#e11d48" }} />
+                            Stop
                           </button>
                         )}
                         <button
                           type="button"
-                          className="charm-btn-icon-danger"
-                          title="Delete Record"
                           onClick={async () => {
                             if (confirm(`Delete ${med.drug_name || med.trade_name || "Medication"}?`)) {
                               await api(`/records/medications/${med.id}`, "DELETE");
                               onRefresh();
                             }
                           }}
+                          className="font-medium text-rose-600 hover:underline cursor-pointer"
                         >
-                          <Trash2 size={15} />
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -1950,218 +1942,162 @@ export function InjectionsSection({
   }, [patientOrders, searchTerm]);
 
   return (
-    <div className="charm-clinical-section">
-      <div className="charm-section-header">
-        <div className="charm-subtabs">
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Injections" ? "active" : ""}`}
-            onClick={() => setSubTab("Injections")}
-          >
-            <Syringe size={15} /> Injections ({injections.length})
-          </button>
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Injection Orders" ? "active" : ""}`}
-            onClick={() => setSubTab("Injection Orders")}
-          >
-            <FileText size={15} /> Injection Orders ({patientOrders.length})
-          </button>
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header Bar */}
+      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[16px] font-semibold text-slate-900">Injections</h2>
+          <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => setSubTab("Injections")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Injections"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Injections ({injections.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab("Injection Orders")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Injection Orders"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Injection Orders ({patientOrders.length})
+            </button>
+          </div>
         </div>
 
-        <div className="charm-actions-group">
+        <div className="flex items-center gap-2">
           {writable && (
             <>
-              <Button
-                variant="secondary"
+              <button
+                type="button"
                 onClick={() => setModal("order")}
                 aria-label="+ Injection Order"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
               >
-                <Plus size={15} style={{ marginRight: 4 }} /> Injection Order
-              </Button>
-              <Button
-                variant="primary"
+                <Plus size={14} />
+                <span>Injection Order</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setSelectedOrder(null);
                   setModal("add");
                 }}
                 aria-label="+ Injection"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
               >
-                <Plus size={15} style={{ marginRight: 4 }} /> Injection
-              </Button>
+                <Plus size={14} />
+                <span>Injection</span>
+              </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Filter and Search Toolbar */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, gap: 12 }}>
-        <div style={{ position: "relative", flex: 1, maxWidth: 360 }}>
-          <Search
-            size={14}
-            style={{
-              position: "absolute",
-              left: 10,
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "#94a3b8",
-            }}
-          />
+      {/* Filter Toolbar */}
+      <div className="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
+        <div className="relative flex-1 max-w-xs">
+          <Search size={13.5} className="absolute left-2.5 top-2 text-slate-400" />
           <input
             type="text"
             placeholder={subTab === "Injections" ? "Search injections by name, lot, route..." : "Search orders by drug, doctor..."}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="charm-input"
-            style={{ width: "100%", height: 34, paddingLeft: 32, fontSize: 13 }}
+            className="h-8 w-full pl-8 pr-3 rounded-md border border-slate-200 bg-white text-[12.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0B6E75]"
           />
         </div>
       </div>
 
-      <div className="charm-table-card">
+      <div className="overflow-x-auto">
         {subTab === "Injections" ? (
-          /* =========================================================================
-             ADMINISTERED INJECTIONS TABLE (10 Standard Clinical Columns)
-             ========================================================================= */
-          <table className="charm-data-table">
+          <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr>
-                <th>Injection Name</th>
-                <th>Dosage / Strength</th>
-                <th>Route</th>
-                <th>Administration Site</th>
-                <th>Batch / Lot</th>
-                <th>Expiration</th>
-                <th>Administered Date / Time</th>
-                <th>Administered By</th>
-                <th>Status</th>
-                <th style={{ width: 100, textAlign: "right" }}>Actions</th>
+              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+                <th className="py-2.5 px-5">Injection &amp; Dose</th>
+                <th className="py-2.5 px-4">Route &amp; Site</th>
+                <th className="py-2.5 px-4">Lot / Exp</th>
+                <th className="py-2.5 px-4">Administered</th>
+                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {filteredInjections.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="charm-empty-cell">
-                    <div className="charm-empty-state">
-                      <Syringe size={28} className="charm-empty-icon" />
-                      <strong>No injections recorded</strong>
-                      <p>Injections administered to this patient will appear here.</p>
-                      {writable && (
-                        <Button
-                          variant="primary"
-                          onClick={() => {
-                            setSelectedOrder(null);
-                            setModal("add");
-                          }}
-                        >
-                          <Plus size={15} style={{ marginRight: 4 }} /> Add Injection
-                        </Button>
-                      )}
-                    </div>
+                  <td colSpan={6} className="py-12 text-center text-slate-400 text-[13px]">
+                    No injections recorded for this patient.
                   </td>
                 </tr>
               ) : (
                 filteredInjections.map((inj) => (
-                  <tr key={inj.id}>
-                    <td>
-                      <div className="charm-drug-cell">
-                        <strong className="charm-drug-main-name">
-                          {inj.name || inj.product_name || "Injection"}
-                        </strong>
-                        {inj.catalogue_id && (
-                          <span
-                            style={{
-                              display: "inline-block",
-                              fontSize: 10,
-                              fontWeight: 600,
-                              color: "#0369a1",
-                              background: "#e0f2fe",
-                              padding: "1px 5px",
-                              borderRadius: 3,
-                              marginTop: 2,
-                            }}
-                          >
-                            Formulary
-                          </span>
-                        )}
+                  <tr key={inj.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-5 align-top">
+                      <div className="font-medium text-slate-900">
+                        {inj.name || inj.product_name || "Injection"}
+                      </div>
+                      <div className="text-[11.5px] text-slate-500 mt-0.5">
+                        {inj.dosage || inj.dose || "—"}
+                        {inj.catalogue_id ? " · Formulary" : ""}
                       </div>
                     </td>
-                    <td>
-                      <strong>{inj.dosage || inj.dose || "—"}</strong>
+                    <td className="py-3 px-4 align-top">
+                      <div className="text-slate-800">{inj.route || "—"}</div>
+                      <div className="text-[11.5px] text-slate-500 mt-0.5">{inj.site || "—"}</div>
                     </td>
-                    <td>
-                      <span>{inj.route || "—"}</span>
-                    </td>
-                    <td>
-                      <span className="charm-text-muted">{inj.site || "—"}</span>
-                    </td>
-                    <td>
-                      <span>{inj.lot_number || "—"}</span>
-                    </td>
-                    <td>
-                      <small className="charm-text-muted">
-                        {inj.expiration_date ? day(inj.expiration_date) : "—"}
-                      </small>
-                    </td>
-                    <td>
-                      <div>
-                        <strong>
-                          {inj.administered_at
-                            ? dateTime(inj.administered_at)
-                            : inj.created_at
-                              ? dateTime(inj.created_at)
-                              : "—"}
-                        </strong>
+                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <div className="text-slate-700 font-mono text-[12px]">
+                        {inj.lot_number ? `Lot: ${inj.lot_number}` : "—"}
+                      </div>
+                      <div className="text-[11.5px] text-slate-400 mt-0.5">
+                        Exp: {inj.expiration_date ? day(inj.expiration_date) : "—"}
                       </div>
                     </td>
-                    <td>
-                      <div>{inj.administered_by_name ? formatDoctorName(inj.administered_by_name) : "Clinical Staff"}</div>
-                      <small className="charm-text-muted">
-                        {inj.administered_by_role || "Staff"}
-                      </small>
+                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <div className="font-medium text-slate-800 tabular-nums">
+                        {inj.administered_at
+                          ? dateTime(inj.administered_at)
+                          : inj.created_at
+                            ? dateTime(inj.created_at)
+                            : "—"}
+                      </div>
+                      <div className="text-[11.5px] text-slate-500 mt-0.5">
+                        {inj.administered_by_name ? formatDoctorName(inj.administered_by_name) : "Clinical Staff"}
+                      </div>
                     </td>
-                    <td>
-                      <Badge value={inj.status || "administered"} />
+                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold capitalize">
+                        {inj.status || "Administered"}
+                      </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
-                      <div style={{ display: "inline-flex", gap: 6 }}>
+                    <td className="py-3 px-5 align-top text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2.5 text-[12px]">
                         <button
                           type="button"
-                          className="charm-btn-icon"
-                          title="View Details"
                           onClick={() => setViewItem(inj)}
-                          style={{
-                            background: "transparent",
-                            border: "1px solid #cbd5e1",
-                            borderRadius: 4,
-                            padding: 4,
-                            cursor: "pointer",
-                            color: "#475569",
-                          }}
+                          className="font-semibold text-[#0B6E75] hover:underline cursor-pointer"
                         >
-                          <Eye size={14} />
+                          View
                         </button>
                         {writable && (
                           <button
                             type="button"
-                            className="charm-btn-icon-danger"
-                            title="Delete Record"
                             onClick={async () => {
                               if (confirm(`Delete injection record for ${inj.name}?`)) {
                                 await api(`/records/injections/${inj.id}`, "DELETE");
                                 refreshAll();
                               }
                             }}
-                            style={{
-                              background: "transparent",
-                              border: "1px solid #fca5a5",
-                              borderRadius: 4,
-                              padding: 4,
-                              cursor: "pointer",
-                              color: "#ef4444",
-                            }}
+                            className="font-medium text-rose-600 hover:underline cursor-pointer"
                           >
-                            <Trash2 size={14} />
+                            Delete
                           </button>
                         )}
                       </div>
@@ -2172,81 +2108,49 @@ export function InjectionsSection({
             </tbody>
           </table>
         ) : (
-          /* =========================================================================
-             INJECTION ORDERS TABLE (Clinical Orders awaiting Administration)
-             ========================================================================= */
-          <table className="charm-data-table">
+          <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr>
-                <th>Ordered On</th>
-                <th>Medication / Injection</th>
-                <th>Dosage & Route</th>
-                <th>Site</th>
-                <th>Frequency</th>
-                <th>Ordered By</th>
-                <th>Status</th>
-                <th style={{ width: 150, textAlign: "right" }}>Actions</th>
+              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+                <th className="py-2.5 px-5">Ordered On</th>
+                <th className="py-2.5 px-4">Medication / Injection</th>
+                <th className="py-2.5 px-4">Dosage &amp; Route</th>
+                <th className="py-2.5 px-4">Frequency</th>
+                <th className="py-2.5 px-4">Ordered By</th>
+                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="charm-empty-cell">
-                    <div className="charm-empty-state">
-                      <FileText size={28} className="charm-empty-icon" />
-                      <strong>No injection orders</strong>
-                      <p>Active physician injection orders for this patient appear here.</p>
-                      {writable && (
-                        <Button variant="primary" onClick={() => setModal("order")}>
-                          <Plus size={15} style={{ marginRight: 4 }} /> Add Injection Order
-                        </Button>
-                      )}
-                    </div>
+                  <td colSpan={7} className="py-12 text-center text-slate-400 text-[13px]">
+                    No active physician injection orders for this patient.
                   </td>
                 </tr>
               ) : (
                 filteredOrders.map((ord) => {
                   const isPending = ord.status === "ordered" || ord.status === "pending";
                   return (
-                    <tr key={ord.id}>
-                      <td>
-                        <strong>{ord.ordered_at ? dateTime(ord.ordered_at) : ord.created_at ? dateTime(ord.created_at) : "—"}</strong>
+                    <tr key={ord.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3 px-5 align-top whitespace-nowrap text-slate-700 tabular-nums">
+                        {ord.ordered_at ? dateTime(ord.ordered_at) : ord.created_at ? dateTime(ord.created_at) : "—"}
                       </td>
-                      <td>
-                        <div className="charm-drug-cell">
-                          <strong className="charm-drug-main-name">
-                            {ord.medication_name_snapshot || ord.name}
-                          </strong>
-                          {ord.catalogue_id && (
-                            <span
-                              style={{
-                                display: "inline-block",
-                                fontSize: 10,
-                                fontWeight: 600,
-                                color: "#0369a1",
-                                background: "#e0f2fe",
-                                padding: "1px 5px",
-                                borderRadius: 3,
-                                marginTop: 2,
-                              }}
-                            >
-                              Formulary
-                            </span>
-                          )}
-                        </div>
+                      <td className="py-3 px-4 align-top font-medium text-slate-900">
+                        {ord.medication_name_snapshot || ord.name}
                       </td>
-                      <td>
-                        <div><strong>{ord.dosage}</strong></div>
-                        <div className="charm-text-muted">{ord.route}</div>
+                      <td className="py-3 px-4 align-top">
+                        <div className="text-slate-800">{ord.dosage}</div>
+                        <div className="text-[11.5px] text-slate-500">{ord.route}{ord.site ? ` · ${ord.site}` : ""}</div>
                       </td>
-                      <td>{ord.site || "—"}</td>
-                      <td>{ord.frequency || "Once"}</td>
-                      <td>{ord.ordered_by_name || "Doctor"}</td>
-                      <td>
-                        <Badge value={ord.status || "ordered"} />
+                      <td className="py-3 px-4 align-top text-slate-700">{ord.frequency || "Once"}</td>
+                      <td className="py-3 px-4 align-top text-slate-700">{ord.ordered_by_name || "Doctor"}</td>
+                      <td className="py-3 px-4 align-top whitespace-nowrap">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-semibold capitalize">
+                          {ord.status || "ordered"}
+                        </span>
                       </td>
-                      <td style={{ textAlign: "right" }}>
-                        <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+                      <td className="py-3 px-5 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2.5 text-[12px]">
                           {isPending && writable && (
                             <button
                               type="button"
@@ -2254,16 +2158,7 @@ export function InjectionsSection({
                                 setSelectedOrder(ord);
                                 setModal("administer_order");
                               }}
-                              style={{
-                                background: "#00838f",
-                                color: "#ffffff",
-                                border: "none",
-                                borderRadius: 4,
-                                padding: "4px 8px",
-                                fontSize: 11,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                              }}
+                              className="font-semibold text-[#0B6E75] hover:underline cursor-pointer"
                             >
                               Administer
                             </button>
@@ -2271,23 +2166,15 @@ export function InjectionsSection({
                           {writable && (
                             <button
                               type="button"
-                              title="Cancel Order"
                               onClick={async () => {
                                 if (confirm(`Cancel injection order for ${ord.medication_name_snapshot || ord.name}?`)) {
                                   await api(`/injections/orders/${ord.id}`, "DELETE");
                                   refreshAll();
                                 }
                               }}
-                              style={{
-                                background: "transparent",
-                                border: "1px solid #fca5a5",
-                                borderRadius: 4,
-                                padding: 4,
-                                cursor: "pointer",
-                                color: "#ef4444",
-                              }}
+                              className="font-medium text-rose-600 hover:underline cursor-pointer"
                             >
-                              <Trash2 size={13} />
+                              Cancel
                             </button>
                           )}
                         </div>
@@ -2751,77 +2638,90 @@ export function VaccinesSection({
   }, [vaccines, subTab]);
 
   return (
-    <div className="charm-clinical-section">
-      <div className="charm-section-header">
-        <div className="charm-subtabs">
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Vaccine" ? "active" : ""}`}
-            onClick={() => setSubTab("Vaccine")}
-          >
-            <ShieldAlert size={15} /> Vaccines ({vaccines.length})
-          </button>
-          <button
-            type="button"
-            className={`charm-subtab-btn ${subTab === "Vaccine Orders" ? "active" : ""
+    <div className="bg-white border border-slate-200 rounded-lg">
+      {/* Header Bar */}
+      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-[16px] font-semibold text-slate-900">Vaccines</h2>
+          <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => setSubTab("Vaccine")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Vaccine"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
-            onClick={() => setSubTab("Vaccine Orders")}
-          >
-            <FileText size={15} /> Vaccine Orders (
-            {vaccines.filter((v) => v.status === "ordered").length})
-          </button>
+            >
+              Vaccines ({vaccines.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab("Vaccine Orders")}
+              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+                subTab === "Vaccine Orders"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Vaccine Orders ({vaccines.filter((v) => v.status === "ordered").length})
+            </button>
+          </div>
         </div>
 
-        <div className="charm-actions-group">
-          <Button
-            variant="secondary"
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
             onClick={() =>
               alert("Recommended Cardiology Immunizations:\n1. Influenza Quadrivalent (Annual)\n2. Pneumococcal (PCV20 / PPSV23)\n3. COVID-19 Booster\n4. Tdap (Every 10 years)")
             }
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
           >
             Vaccine Chart
-          </Button>
+          </button>
 
           {writable && (
-            <div style={{ position: "relative" }}>
-              <Button
-                variant="primary"
+            <div className="relative">
+              <button
+                type="button"
                 onClick={() => setPlusMenuOpen(!plusMenuOpen)}
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
               >
-                <Plus size={15} style={{ marginRight: 4 }} /> Add ▾
-              </Button>
+                <Plus size={14} />
+                <span>Vaccine ▾</span>
+              </button>
               {plusMenuOpen && (
                 <div
-                  className="charm-dropdown-menu"
+                  className="absolute right-0 top-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-50 py-1 min-w-[200px] text-left text-[12.5px]"
                   onMouseLeave={() => setPlusMenuOpen(false)}
                 >
                   <button
                     type="button"
-                    className="charm-dropdown-item"
                     onClick={() => {
                       setPlusMenuOpen(false);
                       setModal("administered");
                     }}
+                    className="block w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     Add Current Vaccine
                   </button>
                   <button
                     type="button"
-                    className="charm-dropdown-item"
                     onClick={() => {
                       setPlusMenuOpen(false);
                       setModal("historical");
                     }}
+                    className="block w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     Add Historical Vaccine
                   </button>
                   <button
                     type="button"
-                    className="charm-dropdown-item"
                     onClick={() => {
                       setPlusMenuOpen(false);
                       setModal("ordered");
                     }}
+                    className="block w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     Add Vaccine Order
                   </button>
@@ -2832,91 +2732,80 @@ export function VaccinesSection({
         </div>
       </div>
 
-      <div className="charm-table-card">
-        <table className="charm-data-table">
+      {/* Unified Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th>Vaccine Name & CVX</th>
-              <th>Administered Date / Time</th>
-              <th>Dose in Series</th>
-              <th>Route & Site</th>
-              <th>Lot / Exp</th>
-              <th>Administered By</th>
-              <th>Status</th>
-              {writable && <th style={{ width: 80, textAlign: "right" }}>Actions</th>}
+            <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+              <th className="py-2.5 px-5">Vaccine &amp; CVX</th>
+              <th className="py-2.5 px-4">Administered Date / By</th>
+              <th className="py-2.5 px-4">Dose &amp; Route</th>
+              <th className="py-2.5 px-4">Lot / Exp</th>
+              <th className="py-2.5 px-4">Status</th>
+              {writable && <th className="py-2.5 px-5 text-right">Actions</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={writable ? 8 : 7} className="charm-empty-cell">
-                  <div className="charm-empty-state">
-                    <ShieldAlert size={28} className="charm-empty-icon" />
-                    <strong>No vaccines recorded</strong>
-                    <p>Cardiology and routine adult immunizations appear here.</p>
-                    {writable && (
-                      <Button variant="primary" onClick={() => setModal("administered")}>
-                        <Plus size={15} style={{ marginRight: 4 }} /> Add Current Vaccine
-                      </Button>
-                    )}
-                  </div>
+                <td colSpan={writable ? 6 : 5} className="py-12 text-center text-slate-400 text-[13px]">
+                  No vaccines recorded for this patient.
                 </td>
               </tr>
             ) : (
               filtered.map((v) => (
-                <tr key={v.id}>
-                  <td>
-                    <div className="charm-drug-cell">
-                      <strong className="charm-drug-main-name">{v.name || v.vaccine_name || "Vaccine"}</strong>
-                      <div className="charm-drug-sub">
-                        {v.cvx_code ? `CVX: ${v.cvx_code} · ` : ""}
-                        {v.manufacturer || "Adult Immunization"}
-                      </div>
+                <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-5 align-top">
+                    <div className="font-medium text-slate-900">
+                      {v.name || v.vaccine_name || "Vaccine"}
+                    </div>
+                    <div className="text-[11.5px] text-slate-500 mt-0.5">
+                      {v.cvx_code ? `CVX: ${v.cvx_code} · ` : ""}
+                      {v.manufacturer || "Adult Immunization"}
                     </div>
                   </td>
-                  <td>
-                    <strong>
+                  <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <div className="font-medium text-slate-800 tabular-nums">
                       {v.administered_at
                         ? dateTime(v.administered_at)
                         : v.created_at
                           ? dateTime(v.created_at)
                           : "—"}
-                    </strong>
+                    </div>
+                    <div className="text-[11.5px] text-slate-500 mt-0.5">
+                      {v.administered_by_name ? formatDoctorName(v.administered_by_name) : "Clinical Team"}
+                    </div>
                   </td>
-                  <td>
-                    <div>{v.dose_in_series || "Single Dose"}</div>
-                    <small className="charm-text-muted">{v.dosage || v.dose || "0.5 ml"}</small>
+                  <td className="py-3 px-4 align-top">
+                    <div className="text-slate-800">{v.dose_in_series || "Single Dose"} ({v.dosage || v.dose || "0.5 ml"})</div>
+                    <div className="text-[11.5px] text-slate-500 mt-0.5">
+                      {v.route || "IM"}{v.site ? ` · ${v.site}` : ""}
+                    </div>
                   </td>
-                  <td>
-                    <div>{v.route}</div>
-                    <small className="charm-text-muted">{v.site || "—"}</small>
-                  </td>
-                  <td>
-                    <div>Lot: {v.lot_number || "—"}</div>
-                    <small className="charm-text-muted">
+                  <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <div className="text-slate-700 font-mono text-[12px]">Lot: {v.lot_number || "—"}</div>
+                    <div className="text-[11.5px] text-slate-400 mt-0.5">
                       Exp: {v.expiration_date ? day(v.expiration_date) : "—"}
-                    </small>
+                    </div>
                   </td>
-                  <td>
-                    <div>{v.administered_by_name ? formatDoctorName(v.administered_by_name) : "Clinical Team"}</div>
-                  </td>
-                  <td>
-                    <Badge value={v.status || "administered"} />
+                  <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold capitalize">
+                      {v.status || "administered"}
+                    </span>
                   </td>
                   {writable && (
-                    <td style={{ textAlign: "right" }}>
+                    <td className="py-3 px-5 align-top text-right whitespace-nowrap">
                       <button
                         type="button"
-                        className="charm-btn-icon-danger"
-                        title="Delete vaccine record"
                         onClick={async () => {
                           if (confirm(`Delete vaccine record for ${v.name}?`)) {
                             await api(`/records/vaccines/${v.id}`, "DELETE");
                             onRefresh();
                           }
                         }}
+                        className="text-[12px] font-medium text-rose-600 hover:underline cursor-pointer"
                       >
-                        <Trash2 size={15} />
+                        Delete
                       </button>
                     </td>
                   )}
@@ -3820,57 +3709,93 @@ export function VitalsSection({
   onRefresh: () => void;
 }) {
   const [modal, setModal] = useState<"" | "add">("");
+  const latestVital = vitals[0];
+  const calcBmi = (v?: Row): number | null => {
+    if (!v) return null;
+    if (v.bmi) return Number(v.bmi);
+    if (v.weight_kg && v.height_cm) {
+      const hm = Number(v.height_cm) / 100;
+      if (hm > 0) return Number((Number(v.weight_kg) / (hm * hm)).toFixed(1));
+    }
+    return null;
+  };
+  const latestBmi = calcBmi(latestVital);
 
   return (
-    <div className="charm-clinical-section">
-      <div className="charm-section-header">
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header Bar */}
+      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+          <h2 className="text-[16px] font-semibold text-slate-900">
             Vitals Observations ({vitals.length})
-          </h3>
-          <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
+          </h2>
+          <p className="text-[12px] text-slate-500 mt-0.5">
             Longitudinal vital signs, hemodynamic records, and dynamic BMI assessments.
           </p>
         </div>
 
-        <div className="charm-actions-group">
+        <div className="flex items-center gap-2">
           {writable && (
-            <Button variant="primary" onClick={() => setModal("add")}>
-              <Plus size={15} style={{ marginRight: 4 }} /> Record Vitals
-            </Button>
+            <button
+              type="button"
+              onClick={() => setModal("add")}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>Record Vitals</span>
+            </button>
           )}
         </div>
       </div>
 
-      <div className="charm-table-card">
-        <table className="charm-data-table">
+      {latestVital && (
+        <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/40 grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="bg-white border border-slate-200 rounded-md px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500 uppercase">Latest BP</div>
+            <div className="text-[15.5px] font-semibold text-slate-900 tabular-nums mt-0.5">
+              {latestVital.bp_sys && latestVital.bp_dia ? `${latestVital.bp_sys}/${latestVital.bp_dia} mmHg` : "--"}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-md px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500 uppercase">Pulse Rate</div>
+            <div className="text-[15.5px] font-semibold text-slate-900 tabular-nums mt-0.5">
+              {latestVital.pulse_bpm ? `${latestVital.pulse_bpm} bpm` : "--"}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-md px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500 uppercase">SpO₂</div>
+            <div className="text-[15.5px] font-semibold text-slate-900 tabular-nums mt-0.5">
+              {latestVital.spo2_pct ? `${latestVital.spo2_pct}%` : "--"}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-md px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500 uppercase">Weight / BMI</div>
+            <div className="text-[15.5px] font-semibold text-[#0B6E75] tabular-nums mt-0.5">
+              {latestVital.weight_kg ? `${latestVital.weight_kg} kg` : "--"}
+              {latestBmi !== null ? ` · ${latestBmi}` : ""}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>Blood Pressure</th>
-              <th>Pulse</th>
-              <th>SpO₂</th>
-              <th>Weight / Height</th>
-              <th>BMI</th>
-              <th>Temp / Pain</th>
-              <th>Cardiology Markers</th>
-              {writable && <th style={{ width: 80, textAlign: "right" }}>Actions</th>}
+            <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
+              <th className="py-2.5 px-5">Timestamp</th>
+              <th className="py-2.5 px-3">BP &amp; Pulse</th>
+              <th className="py-2.5 px-3">SpO₂</th>
+              <th className="py-2.5 px-3">Weight / Height &amp; BMI</th>
+              <th className="py-2.5 px-3">Temp / Pain</th>
+              <th className="py-2.5 px-3">Cardiology Markers</th>
+              {writable && <th className="py-2.5 px-5 text-right">Actions</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {vitals.length === 0 ? (
               <tr>
-                <td colSpan={writable ? 9 : 8} className="charm-empty-cell">
-                  <div className="charm-empty-state">
-                    <Activity size={28} className="charm-empty-icon" />
-                    <strong>No vitals recorded</strong>
-                    <p>Clinical vitals observations recorded for this patient will appear here.</p>
-                    {writable && (
-                      <Button variant="primary" onClick={() => setModal("add")}>
-                        <Plus size={15} style={{ marginRight: 4 }} /> Record Vitals
-                      </Button>
-                    )}
-                  </div>
+                <td colSpan={writable ? 7 : 6} className="py-12 text-center text-slate-400 text-[13px]">
+                  No clinical vitals recorded for this patient yet.
                 </td>
               </tr>
             ) : (
@@ -3879,102 +3804,86 @@ export function VitalsSection({
                 const diaHigh = v.bp_dia && v.bp_dia >= 90;
                 const pulseHigh = v.pulse_bpm && v.pulse_bpm >= 100;
                 const spo2Low = v.spo2_pct && v.spo2_pct < 95;
+                const rowBmi = calcBmi(v);
 
                 return (
-                  <tr key={v.id}>
-                    <td>
-                      <strong>
-                        {v.observed_at
-                          ? dateTime(v.observed_at)
-                          : v.created_at
-                            ? dateTime(v.created_at)
-                            : "—"}
-                      </strong>
+                  <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-5 align-top whitespace-nowrap font-medium text-slate-800 tabular-nums">
+                      {v.observed_at
+                        ? dateTime(v.observed_at)
+                        : v.created_at
+                          ? dateTime(v.created_at)
+                          : "—"}
                     </td>
-                    <td>
-                      <div className="charm-bp-cell">
-                        <span
-                          className={`charm-bp-val ${sysHigh || diaHigh ? "charm-text-alert" : ""
-                            }`}
-                        >
-                          {v.bp_sys}/{v.bp_dia}
-                        </span>
-                        <small className="charm-text-muted">mmHg</small>
-                      </div>
-                    </td>
-                    <td>
-                      <div
-                        className={pulseHigh ? "charm-text-alert" : "charm-text-primary"}
-                      >
-                        <strong>{v.pulse_bpm || "—"}</strong>{" "}
-                        <small className="charm-text-muted">bpm</small>
-                      </div>
-                    </td>
-                    <td>
-                      <div
-                        className={spo2Low ? "charm-text-alert" : "charm-text-primary"}
-                      >
-                        <strong>{v.spo2_pct ? `${v.spo2_pct}%` : "—"}</strong>
-                      </div>
-                    </td>
-                    <td>
+                    <td className="py-3 px-3 align-top whitespace-nowrap tabular-nums">
                       <div>
+                        <span className={`font-semibold ${sysHigh || diaHigh ? "text-rose-600" : "text-slate-900"}`}>
+                          {v.bp_sys}/{v.bp_dia}
+                        </span>{" "}
+                        <span className="text-[11.5px] text-slate-400">mmHg</span>
+                      </div>
+                      <div className="text-[11.5px] text-slate-500 mt-0.5">
+                        Pulse:{" "}
+                        <span className={`font-medium ${pulseHigh ? "text-rose-600" : "text-slate-700"}`}>
+                          {v.pulse_bpm ? `${v.pulse_bpm} bpm` : "—"}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 align-top whitespace-nowrap tabular-nums">
+                      <span className={`font-medium ${spo2Low ? "text-rose-600" : "text-slate-800"}`}>
+                        {v.spo2_pct ? `${v.spo2_pct}%` : "—"}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 align-top whitespace-nowrap tabular-nums">
+                      <div className="text-slate-800">
                         {v.weight_kg ? `${v.weight_kg} kg` : "—"}
                         {v.height_cm ? ` / ${v.height_cm} cm` : ""}
                       </div>
-                    </td>
-                    <td>
-                      {v.bmi ? (
-                        <span
-                          className={`charm-badge ${v.bmi >= 30
-                              ? "charm-badge-danger"
-                              : v.bmi >= 25
-                                ? "charm-badge-warning"
-                                : "charm-badge-success"
+                      {rowBmi !== null && (
+                        <div className="mt-0.5">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              rowBmi >= 30
+                                ? "bg-rose-50 text-rose-700"
+                                : rowBmi >= 25
+                                  ? "bg-amber-50 text-amber-700"
+                                  : "bg-emerald-50 text-emerald-700"
                             }`}
-                        >
-                          {v.bmi}
-                        </span>
-                      ) : (
-                        "—"
+                          >
+                            BMI {rowBmi}
+                          </span>
+                        </div>
                       )}
                     </td>
-                    <td>
-                      <div>{v.temp_f ? `${v.temp_f} °F` : "—"}</div>
-                      <small className="charm-text-muted">
-                        Pain: {v.pain_scale ?? 0}/10
-                      </small>
+                    <td className="py-3 px-3 align-top">
+                      <div className="text-slate-800">{v.temp_f ? `${v.temp_f} °F` : "—"}</div>
+                      <div className="text-[11.5px] text-slate-500">Pain: {v.pain_scale ?? 0}/10</div>
                     </td>
-                    <td>
-                      <div style={{ fontSize: 11 }}>
-                        {v.central_bp_sys && (
-                          <div>
-                            C-BP: <strong>{v.central_bp_sys}/{v.central_bp_dia}</strong>
-                          </div>
-                        )}
-                        {v.cr_pwv && <div>crPWV: {v.cr_pwv} m/s</div>}
-                        {v.vascular_age && <div>Vasc Age: {v.vascular_age} y</div>}
-                        {v.blood_sugar && (
-                          <div>
-                            Glucose: {v.blood_sugar} mg/dL ({v.blood_sugar_context || "RBS"})
-                          </div>
-                        )}
-                      </div>
+                    <td className="py-3 px-3 align-top text-[11.5px] text-slate-600">
+                      {v.central_bp_sys && (
+                        <div>
+                          C-BP: <strong className="text-slate-800">{v.central_bp_sys}/{v.central_bp_dia}</strong>
+                        </div>
+                      )}
+                      {v.cr_pwv && <div>crPWV: {v.cr_pwv} m/s</div>}
+                      {v.vascular_age && <div>Vasc Age: {v.vascular_age} y</div>}
+                      {v.blood_sugar && (
+                        <div>Glucose: {v.blood_sugar} mg/dL ({v.blood_sugar_context || "RBS"})</div>
+                      )}
                     </td>
                     {writable && (
-                      <td style={{ textAlign: "right" }}>
+                      <td className="py-3 px-5 align-top text-right whitespace-nowrap">
                         <button
                           type="button"
-                          className="charm-btn-icon-danger"
-                          title="Delete vitals entry"
                           onClick={async () => {
                             if (confirm("Delete this vitals record?")) {
                               await api(`/records/vitals/${v.id}`, "DELETE");
                               onRefresh();
                             }
                           }}
+                          className="text-[12px] font-medium text-rose-600 hover:underline cursor-pointer"
                         >
-                          <Trash2 size={15} />
+                          Delete
                         </button>
                       </td>
                     )}

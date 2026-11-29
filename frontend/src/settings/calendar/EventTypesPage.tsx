@@ -126,7 +126,7 @@ export function EventTypesPage() {
             className="charm-btn-orange-new"
             onClick={handleOpenAdd}
             style={{
-              backgroundColor: "#d97706",
+              backgroundColor: "#0B6E75",
               color: "#ffffff",
               display: "flex",
               alignItems: "center",
@@ -380,7 +380,7 @@ export function EventTypesPage() {
                   <button
                     type="submit"
                     style={{
-                      backgroundColor: "#d97706",
+                      backgroundColor: "#0B6E75",
                       color: "#ffffff",
                       border: "none",
                       padding: "7px 20px",

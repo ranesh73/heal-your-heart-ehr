@@ -846,7 +846,7 @@ export function PatientRecallsView({
   const qc = useQueryClient();
 
   const [typeFilter, setTypeFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState<string>("PENDING_DEFAULT");
+  const [statusFilter, setStatusFilter] = useState<string>("All");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [editingDateId, setEditingDateId] = useState<string | null>(null);

@@ -22,6 +22,7 @@ import {
 import { api, branch, navigate, Row } from "./api";
 import { useApp } from "./context";
 import { ClinicLetterhead } from "./DischargeSummaryViewer";
+import { ClinicalSelect } from "./ClinicalSelect";
 
 function formatShortDate(value?: string | null): string {
   if (!value) return "";
@@ -312,9 +313,9 @@ function CreateTemplateModal({
           allowed_assignees: s.allowed_assignees,
           sub_types: s.enable_lab_subtypes
             ? {
-                "Lab Test": ["Sarala D", "Jamuna"],
-                "ECG or Echo Test": ["Serina", "Mahalakshmi S"],
-              }
+              "Lab Test": ["Sarala D", "Jamuna"],
+              "ECG or Echo Test": ["Serina", "Mahalakshmi S"],
+            }
             : null,
         })),
       });
@@ -1230,12 +1231,12 @@ function PrintTasksModal({
 /* ============================================================================
    7. MAIN CLINICAL TASKS VIEW (Global /tasks AND Patient Chart -> Tasks Tab)
    ============================================================================ */
-export function ClinicalTasksView({ patientId }: { patientId?: string }) {
+export function ClinicalTasksView({ patientId, legacyTasks = [] }: { patientId?: string; legacyTasks?: Row[] }) {
   const { patients, staff, user, facilities, notify } = useApp();
   const qc = useQueryClient();
 
   const [categoryFilter, setCategoryFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("Pending");
+  const [statusFilter, setStatusFilter] = useState(patientId ? "All" : "Pending");
   const [ownerFilter, setOwnerFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -1278,11 +1279,56 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
   });
 
   const templates = templatesQuery.data || [];
-  const tasks = tasksQuery.data || [];
+  const capWord = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "Pending");
+  const normalizedLegacy = (legacyTasks || [])
+    .map((lt) => {
+      const owner = staff.find((s) => s.id === lt.assignee_id);
+      const statusNorm =
+        (lt.status || "").toLowerCase() === "completed" || (lt.status || "").toLowerCase() === "done"
+          ? "Completed"
+          : (lt.status || "").toLowerCase() === "in_progress" || (lt.status || "").toLowerCase() === "in-progress"
+            ? "In-Progress"
+            : "Pending";
+      const prioRaw = (lt.priority || "normal").toLowerCase();
+      const prioNorm = prioRaw === "urgent" ? "Urgent" : prioRaw === "high" ? "High" : prioRaw === "low" ? "Low" : "Normal";
+      const catNorm = lt.kind && lt.kind !== "task" ? capWord(lt.kind) : "Chart Task";
+      const isOverdue = Boolean(lt.due_date && statusNorm !== "Completed" && new Date(lt.due_date) < new Date());
+      return {
+        id: lt.id,
+        title: lt.title || "Task",
+        sub_type: lt.body || "",
+        category: catNorm,
+        priority: prioNorm,
+        assigned_to_user_id: lt.assignee_id,
+        assigned_to_name: owner?.name || "Clinical Team",
+        created_at: lt.created_at,
+        due_date: lt.due_date,
+        status: statusNorm,
+        is_overdue: isOverdue,
+        can_edit: true,
+        lock_reason: "",
+        comment_count: 0,
+        version: lt.version ?? 1,
+        _legacy: true,
+      } as Row;
+    })
+    .filter((lt) => {
+      if (categoryFilter !== "All" && lt.category !== categoryFilter) return false;
+      if (statusFilter !== "All" && lt.status !== statusFilter) return false;
+      if (ownerFilter !== "All" && lt.assigned_to_user_id !== ownerFilter) return false;
+      if (priorityFilter !== "All" && lt.priority !== priorityFilter) return false;
+      if (searchQuery.trim()) {
+        const needle = searchQuery.trim().toLowerCase();
+        if (!`${lt.title} ${lt.sub_type}`.toLowerCase().includes(needle)) return false;
+      }
+      return true;
+    });
+  const tasks = [...(tasksQuery.data || []), ...normalizedLegacy];
   const currentFacility = facilities.find((f) => f.id === branch) || facilities[0];
 
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: ["clinical-tasks"] });
+    void qc.invalidateQueries({ queryKey: ["chart"] });
     void qc.invalidateQueries({ queryKey: ["patient-workflow-progress"] });
     void qc.invalidateQueries({ queryKey: ["calendar-workflow-progress"] });
     void qc.invalidateQueries({ queryKey: ["task-notifications"] });
@@ -1290,6 +1336,16 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
 
   const handleStatusChange = async (task: Row, nextStatus: string) => {
     try {
+      if (task._legacy) {
+        const legacyStatus = nextStatus === "Completed" ? "completed" : "pending";
+        await api(`/records/tasks/${task.id}/status`, "POST", {
+          status: legacyStatus,
+          version: task.version || 1,
+        });
+        invalidateAll();
+        notify(`Task marked as ${nextStatus}.`);
+        return;
+      }
       const updated = await api<Row>(`/clinical-tasks/${task.id}`, "PATCH", {
         status: nextStatus,
       });
@@ -1309,7 +1365,11 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
   const handleDeleteOne = async (task: Row) => {
     setOpenMenuId(null);
     try {
-      await api(`/clinical-tasks/${task.id}`, "DELETE");
+      if (task._legacy) {
+        await api(`/records/tasks/${task.id}`, "DELETE");
+      } else {
+        await api(`/clinical-tasks/${task.id}`, "DELETE");
+      }
       setSelectedIds((prev) => prev.filter((id) => id !== task.id));
       invalidateAll();
       notify("Task deleted.");
@@ -1324,7 +1384,14 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
       return;
     }
     try {
-      await api("/clinical-tasks/bulk-delete", "POST", { task_ids: selectedIds });
+      const legacyIds = selectedIds.filter((sid) => tasks.find((t) => t.id === sid)?._legacy);
+      const workflowIds = selectedIds.filter((sid) => !legacyIds.includes(sid));
+      if (workflowIds.length > 0) {
+        await api("/clinical-tasks/bulk-delete", "POST", { task_ids: workflowIds });
+      }
+      for (const lid of legacyIds) {
+        await api(`/records/tasks/${lid}`, "DELETE");
+      }
       setSelectedIds([]);
       invalidateAll();
       notify("Selected tasks deleted.");
@@ -1393,46 +1460,41 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
       <div className="ct-filter-bar">
         <div className="ct-filter-group">
           <label>Categories</label>
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-            <option value="All">All</option>
-            {categoryOptions.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <ClinicalSelect
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            options={["All", ...categoryOptions]}
+          />
         </div>
 
         <div className="ct-filter-group">
           <label>Status</label>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="Pending">Pending</option>
-            <option value="In-Progress">In-Progress</option>
-            <option value="Completed">Completed</option>
-            <option value="All">All</option>
-          </select>
+          <ClinicalSelect
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={["Pending", "In-Progress", "Completed", "All"]}
+          />
         </div>
 
         <div className="ct-filter-group">
           <label>Owner</label>
-          <select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)}>
-            <option value="All">All</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <ClinicalSelect
+            value={ownerFilter}
+            onChange={setOwnerFilter}
+            options={[
+              { value: "All", label: "All" },
+              ...staff.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
         </div>
 
         <div className="ct-filter-group">
           <label>Priority</label>
-          <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
-            <option value="All">All</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
-          </select>
+          <ClinicalSelect
+            value={priorityFilter}
+            onChange={setPriorityFilter}
+            options={["All", "High", "Medium", "Low"]}
+          />
         </div>
 
         <div className="ct-filter-group ct-search-group">
@@ -1561,7 +1623,7 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
                         onChange={(e) => void handleStatusChange(t, e.target.value)}
                       >
                         <option value="Pending">Pending</option>
-                        <option value="In-Progress">In-Progress</option>
+                        {!t._legacy && <option value="In-Progress">In-Progress</option>}
                         <option value="Completed">Completed</option>
                       </select>
                     ) : (
@@ -1574,17 +1636,23 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
                     )}
                   </td>
                   <td style={{ textAlign: "center" }}>
-                    <button
-                      type="button"
-                      className="ct-comment-btn"
-                      title="View / Add Comments"
-                      onClick={() => setCommentsTask(t)}
-                    >
-                      <MessageSquare size={15} />
-                      {t.comment_count > 0 && (
-                        <span className="ct-comment-badge">{t.comment_count}</span>
-                      )}
-                    </button>
+                    {t._legacy ? (
+                      <span style={{ color: "#cbd5e1", fontSize: 12 }} title={t.sub_type || "Chart task"}>
+                        —
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ct-comment-btn"
+                        title="View / Add Comments"
+                        onClick={() => setCommentsTask(t)}
+                      >
+                        <MessageSquare size={15} />
+                        {t.comment_count > 0 && (
+                          <span className="ct-comment-badge">{t.comment_count}</span>
+                        )}
+                      </button>
+                    )}
                   </td>
                   <td style={{ textAlign: "center", position: "relative" }}>
                     <button
@@ -1602,15 +1670,30 @@ export function ClinicalTasksView({ patientId }: { patientId?: string }) {
                       <div className="ct-row-menu" onClick={(e) => e.stopPropagation()}>
                         {t.can_edit ? (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                setEditingTask(t);
-                              }}
-                            >
-                              Edit
-                            </button>
+                            {t._legacy ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  void handleStatusChange(
+                                    t,
+                                    t.status === "Completed" ? "Pending" : "Completed",
+                                  );
+                                }}
+                              >
+                                {t.status === "Completed" ? "Reopen Pending" : "Mark Completed"}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setEditingTask(t);
+                                }}
+                              >
+                                Edit
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="danger"
