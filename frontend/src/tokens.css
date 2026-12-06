@@ -18,6 +18,16 @@
   --hyh-teal-subtle: #E0F2F1;     /* Subtle container tint */
   --hyh-teal-border: #C6E6E4;     /* Focused border tint */
 
+  /* Canonical Design System Aliases (aligned with tailwind.config & components/ui) */
+  --color-primary: var(--hyh-teal-primary);
+  --color-primary-hover: var(--hyh-teal-hover);
+  --color-primary-light: var(--hyh-teal-light);
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-border: #E2E8F0;
+  --radius-card: 6px;
+  --radius-control: 4px;
+
   /* Cardiac Alert Crimson (Critical / Contraindicated / Severe) */
   --cardiac-alert: #B83B4A;
   --cardiac-alert-hover: #9E2E3C;
