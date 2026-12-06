@@ -450,7 +450,7 @@ def test_document_drive_fallback_when_local_disk_missing(monkeypatch):
     assert resp.content == mock_pdf
     assert "inline" in resp.headers.get("content-disposition", "")
     assert resp.headers.get("x-frame-options") == "SAMEORIGIN"
-    assert "frame-ancestors 'self' *" in resp.headers.get("content-security-policy", "")
+    assert "frame-ancestors 'self'" in resp.headers.get("content-security-policy", "")
 
     # Verify that the file was cached to disk
     assert disk_file.is_file()

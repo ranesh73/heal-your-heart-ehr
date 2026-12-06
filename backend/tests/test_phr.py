@@ -97,8 +97,15 @@ def test_phr_unlock_and_dashboard():
     assert "upcoming_appointments" in dash_data
 
 
+def get_phr_headers():
+    resp = client.post("/api/phr/auth/unlock", json={"pin": "1234"})
+    assert resp.status_code == 200
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}", "X-PHR-Token": token}
+
+
 def test_phr_appointment_request():
-    headers = {"X-PHR-Token": "demo-token"}
+    headers = get_phr_headers()
     payload = {
         "facility_name": "Heal Your Heart Neelankarai - HUH001",
         "provider_name": "Dr. Prem Sekar",
@@ -113,7 +120,7 @@ def test_phr_appointment_request():
 
 
 def test_phr_messaging():
-    headers = {"X-PHR-Token": "demo-token"}
+    headers = get_phr_headers()
     payload = {
         "body": "Hello Doctor, what is the ideal schedule for my remaining EECP sessions?",
         "recipient_role": "Doctor",
@@ -129,7 +136,7 @@ def test_phr_messaging():
 
 
 def test_phr_refill_request():
-    headers = {"X-PHR-Token": "demo-token"}
+    headers = get_phr_headers()
     payload = {
         "medication_name": "Tab. Atorvastatin 20mg",
         "preferred_facility": "Heal Your Heart Neelankarai - HUH001",
@@ -376,12 +383,20 @@ def test_patient_registration_with_photo_and_phr_conditional_email():
     assert photo_resp.status_code == 200
     assert "image/jpeg" in photo_resp.headers.get("content-type", "")
 
-    # 4. Verify PHR access was auto-created and patient can log in
+    # 4. Verify PHR access was auto-created with high-entropy temp credentials (predictable MRN rejected)
     from app.phr_service import extract_6digit_patient_id
     six_digit_id = extract_6digit_patient_id(pat2.get("mrn") or pat2_id)
-    login_resp = client.post("/api/phr/auth/login", json={
+    bad_login = client.post("/api/phr/auth/login", json={
         "identifier": p2_email,
         "password": six_digit_id,
+    })
+    assert bad_login.status_code == 401
+
+    reset_resp = client.post(f"/api/patients/{pat2_id}/phr-access/reset-password", headers=staff_headers)
+    assert reset_resp.status_code == 200
+    login_resp = client.post("/api/phr/auth/login", json={
+        "identifier": p2_email,
+        "password": reset_resp.json()["default_password"],
     })
     assert login_resp.status_code == 200
     token_data = login_resp.json()
