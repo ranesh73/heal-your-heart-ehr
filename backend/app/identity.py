@@ -76,7 +76,7 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
         raise HTTPException(404, 'No account found with that email or mobile number')
 
     otp_code = f"{secrets.randbelow(900000) + 100000}"
-    expires_at = m.now() + timedelta(minutes=10)
+    expires_at = m.now() + timedelta(minutes=5)
 
     db.execute(delete(m.OtpToken).where(m.OtpToken.identifier == norm))
     otp_row = m.OtpToken(

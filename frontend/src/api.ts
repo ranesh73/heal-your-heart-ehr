@@ -53,6 +53,24 @@ export async function api<T = any>(
     });
     if (!response.ok) {
       if (response.status === 401) {
+        csrf = "";
+        if (typeof localStorage !== "undefined") {
+          localStorage.removeItem("token");
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("ehr_token");
+        }
+        if (typeof sessionStorage !== "undefined") {
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("auth_token");
+        }
+        if (
+          typeof window !== "undefined" &&
+          !window.location.hash.startsWith("#/login") &&
+          window.location.hash !== "" &&
+          window.location.hash !== "#/"
+        ) {
+          window.location.hash = "#/login";
+        }
         const err: any = new Error("Session expired. Please sign in again.");
         err.status = 401;
         throw err;

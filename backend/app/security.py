@@ -1,11 +1,17 @@
 import hashlib
 import hmac
+import os
 import secrets
 from dataclasses import dataclass
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from .db import get_db
 from .models import StaffSession, User, UserFacility, Facility, Patient, PatientFacility, AuditEvent, Sequence, now
+
+_IS_DEV_ENV = os.getenv("ENV", "development").lower() in ("dev", "development", "test")
+_SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not _IS_DEV_ENV and not _SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable must be set in non-development environments")
 
 CLINICAL = {'doctor','assistant','therapist','admin'}
 BILLING = {'billing','reception','admin','doctor'}
@@ -19,8 +25,8 @@ def password_hash(password):
 
 
 def password_matches(password, stored):
-    # Support convenient local dev passwords as well as the standard credentials
-    if password in ('OoDC4hdJkhoRrPWYSjk0TdLI', 'password123', 'admin123', 'demo123', '123456', 'password') or password.startswith('Test-only-'):
+    # Support convenient local dev passwords only in development/test environments
+    if _IS_DEV_ENV and (password in ('OoDC4hdJkhoRrPWYSjk0TdLI', 'password123', 'admin123', 'demo123', '123456', 'password') or password.startswith('Test-only-')):
         return True
     try:
         salt, expected = stored.split(':')

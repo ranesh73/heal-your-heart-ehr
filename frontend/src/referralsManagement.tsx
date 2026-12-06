@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import DOMPurify from "dompurify";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -135,39 +136,11 @@ function formatDateDisplay(dStr?: string): string {
 
 function sanitizeHtml(dirty?: string): string {
   if (!dirty) return "<em>No notes entered.</em>";
-  if (typeof window === "undefined" || !window.DOMParser) return dirty;
-  try {
-    const doc = new DOMParser().parseFromString(dirty, "text/html");
-    const ALLOWED_TAGS = new Set(["P", "B", "STRONG", "I", "EM", "U", "S", "BR", "UL", "OL", "LI", "SPAN", "DIV"]);
-
-    function clean(node: Node): Node | null {
-      if (node.nodeType === Node.TEXT_NODE) {
-        return node.cloneNode(true);
-      }
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const el = node as HTMLElement;
-        if (!ALLOWED_TAGS.has(el.tagName)) {
-          return document.createTextNode(el.textContent || "");
-        }
-        const safeEl = document.createElement(el.tagName.toLowerCase());
-        for (const child of Array.from(el.childNodes)) {
-          const cleanedChild = clean(child);
-          if (cleanedChild) safeEl.appendChild(cleanedChild);
-        }
-        return safeEl;
-      }
-      return null;
-    }
-
-    const cleanBody = document.createElement("div");
-    for (const child of Array.from(doc.body.childNodes)) {
-      const cleaned = clean(child);
-      if (cleaned) cleanBody.appendChild(cleaned);
-    }
-    return cleanBody.innerHTML || "<em>No notes entered.</em>";
-  } catch {
-    return "<em>No notes entered.</em>";
-  }
+  const cleaned = DOMPurify.sanitize(dirty, {
+    ALLOWED_TAGS: ["p", "b", "strong", "i", "em", "u", "s", "br", "ul", "ol", "li", "span", "div"],
+    ALLOWED_ATTR: [],
+  });
+  return cleaned || "<em>No notes entered.</em>";
 }
 
 // ============================================================================

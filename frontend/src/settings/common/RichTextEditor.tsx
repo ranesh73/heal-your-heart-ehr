@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from "react";
+import DOMPurify from "dompurify";
 import {
   Bold,
   Italic,
@@ -35,8 +36,9 @@ export function RichTextEditor({
   // Sync external value changes into the contentEditable div
   useEffect(() => {
     if (editorRef.current && !isInternalChange.current) {
-      if (editorRef.current.innerHTML !== (value || "")) {
-        editorRef.current.innerHTML = value || "";
+      const safeHtml = DOMPurify.sanitize(value || "");
+      if (editorRef.current.innerHTML !== safeHtml) {
+        editorRef.current.innerHTML = safeHtml;
       }
     }
     isInternalChange.current = false;
