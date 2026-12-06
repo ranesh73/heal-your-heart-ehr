@@ -154,55 +154,29 @@ FACILITIES_CONFIG = [
 ]
 
 
-def extract_6digit_patient_id(mrn_or_id: Optional[str]) -> str:
-    """
-    Extracts the 6-digit patient ID from patient MRN (e.g. HYN-MR-000207 -> 000207).
-    """
-    if not mrn_or_id:
-        return "000001"
-    digits = re.findall(r"\d+", str(mrn_or_id))
-    if digits:
-        last_num = digits[-1]
-        return last_num.zfill(6)[-6:]
-    val = int(hashlib.md5(str(mrn_or_id).encode()).hexdigest(), 16) % 1000000
-    return str(val).zfill(6)
-
-
 def hash_password_bcrypt(password: str) -> str:
     """
-    Hashes a password string using bcrypt with salt, falling back to sha256 if bcrypt is unavailable.
+    Hashes a password string using bcrypt with salt.
     """
+    if bcrypt is None:
+        raise RuntimeError("bcrypt package is required for password hashing")
     pw_bytes = password.encode("utf-8")
-    if bcrypt is not None:
-        try:
-            salt = bcrypt.gensalt()
-            return bcrypt.hashpw(pw_bytes, salt).decode("utf-8")
-        except Exception:
-            pass
-    return hashlib.sha256(pw_bytes).hexdigest()
+    salt = bcrypt.gensalt()
+    return bcrypt.hashpw(pw_bytes, salt).decode("utf-8")
 
 
 def verify_password_bcrypt(password: str, hashed: str) -> bool:
     """
-    Verifies a plain text password against a bcrypt or legacy sha256 hash.
+    Verifies a plain text password against a bcrypt hash ($2b$ or $2a$).
     """
-    if not hashed or not password:
+    if not hashed or not password or bcrypt is None:
         return False
-    pw_bytes = password.encode("utf-8")
+    if not (hashed.startswith("$2b$") or hashed.startswith("$2a$")):
+        return False
     try:
-        # Check bcrypt hash ($2b$ or $2a$)
-        if hashed.startswith("$2b$") or hashed.startswith("$2a$"):
-            return bcrypt.checkpw(pw_bytes, hashed.encode("utf-8"))
+        return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
     except Exception:
-        pass
-    # Fallback to legacy sha256 hash check
-    try:
-        if hashlib.sha256(pw_bytes).hexdigest() == hashed:
-            return True
-    except Exception:
-        pass
-    # Fallback for plain-text comparison during initial tests
-    return password == hashed
+        return False
 
 
 def hash_pin_or_password(text: str) -> str:
@@ -256,7 +230,7 @@ def ensure_phr_seed_data(db: Session):
                 (
                     "Patient Portal Privacy & Medical Records Policy",
                     "Policy",
-                    "All diagnostic reports, ECGs, and Echo records in Heal Your Heart PHR are encrypted end-to-end and HIPAA/DISHA compliant.",
+                    "All diagnostic reports, ECGs, and Echo records in Heal Your Heart PHR are protected by role-based access controls and encrypted transport.",
                     5,
                 ),
             ]
@@ -306,189 +280,7 @@ def ensure_phr_seed_data(db: Session):
                 )
             db.commit()
 
-        # 4. Patient Account: Hariharan S
-        patient = db.scalar(select(m.Patient).where(m.Patient.first_name == "Hariharan"))
-        facility = db.scalar(select(m.Facility))
-        doctor = db.scalar(select(m.User).where(m.User.role == "doctor"))
-
-        if not patient:
-            mrn = "HYN-MR-000172"
-            if db.scalar(select(m.Patient.id).where(m.Patient.mrn == mrn)):
-                mrn = f"HYN-MR-{str(uuid4())[:6].upper()}"
-            patient_id = str(uuid4())
-            patient = m.Patient(
-                id=patient_id,
-                mrn=mrn,
-                first_name="Hariharan",
-                last_name="S",
-                dob=date(2003, 5, 14),  # 23 Years old
-                sex="Male",
-                phone="+91 98407 12345",
-                email="hariharan.s@example.com",
-                address="No. 14, East Coast Road, Neelankarai, Chennai 600115",
-                primary_facility_id=facility.id if facility else None,
-                provider_id=doctor.id if doctor else None,
-                version=1,
-            )
-            db.add(patient)
-            db.flush()
-
-            # Link patient facility
-            if facility:
-                db.add(m.PatientFacility(patient_id=patient.id, facility_id=facility.id))
-
-        # Ensure PHR Account for Hariharan S
-        phr_acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
-        hari_default_pw = extract_6digit_patient_id(patient.mrn or "000007")
-        if not phr_acc:
-            db.add(
-                m.PatientPhrAccount(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    phone_or_email=patient.email or patient.phone or "hariharan.s@example.com",
-                    password_hash=hash_password_bcrypt(hari_default_pw),
-                    pin_hash=hash_pin_or_password("1234"),  # 4-digit PIN default 1234
-                    is_active=True,
-                    created_at=m.now(),
-                )
-            )
-
-        # Seed Vitals for Hariharan if none exist
-        vital = db.scalar(select(m.Vital).where(m.Vital.patient_id == patient.id))
-        if not vital:
-            db.add(
-                m.Vital(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    facility_id=facility.id if facility else None,
-                    author_id=doctor.id if doctor else None,
-                    weight_kg=74.0,
-                    height_cm=175.0,
-                    bp_sys=122.0,
-                    bp_dia=78.0,
-                    pulse_bpm=72.0,
-                    observed_at=m.now(),
-                    created_at=m.now(),
-                    version=1,
-                )
-            )
-
-        # Seed Upcoming Appointment for Hariharan
-        apt = db.scalar(
-            select(m.Appointment).where(
-                (m.Appointment.patient_id == patient.id) &
-                (m.Appointment.start_at >= m.now() - timedelta(hours=1))
-            )
-        )
-        if not apt and facility and doctor:
-            tomorrow_10am = datetime.now().replace(hour=10, minute=30, second=0, microsecond=0) + timedelta(days=1)
-            db.add(
-                m.Appointment(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    facility_id=facility.id,
-                    provider_id=doctor.id,
-                    author_id=doctor.id,
-                    start_at=tomorrow_10am,
-                    end_at=tomorrow_10am + timedelta(minutes=30),
-                    visit_type="EECP Follow-Up Consultation",
-                    status="confirmed",
-                    created_at=m.now(),
-                    version=1,
-                )
-            )
-
-        # Seed a sample Medication / Prescription for Hariharan
-        med = db.scalar(select(m.Medication).where(m.Medication.patient_id == patient.id))
-        if not med:
-            db.add(
-                m.Medication(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    facility_id=facility.id if facility else None,
-                    author_id=doctor.id if doctor else None,
-                    trade_name="Atorvastatin 20mg",
-                    generic_name="Atorvastatin",
-                    dose="20mg",
-                    route="Oral",
-                    frequency="Once daily at bedtime",
-                    maen="0-0-0-1",
-                    duration_days=30,
-                    quantity=30,
-                    instructions="Take 1 tablet at bedtime.",
-                    status="active",
-                    created_at=m.now(),
-                    version=1,
-                )
-            )
-            db.add(
-                m.Medication(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    facility_id=facility.id if facility else None,
-                    author_id=doctor.id if doctor else None,
-                    trade_name="CoQ10 Heart Health Complex",
-                    generic_name="Coenzyme Q10",
-                    dose="100mg",
-                    route="Oral",
-                    frequency="Twice daily after meals",
-                    maen="1-0-1-0",
-                    duration_days=30,
-                    quantity=60,
-                    instructions="Take 1 capsule twice daily with meals.",
-                    status="active",
-                    created_at=m.now(),
-                    version=1,
-                )
-            )
-
-        # Seed sample Diagnostic Image Order with ECG result
-        img_order = db.scalar(
-            select(m.ClinicalOrder).where(
-                (m.ClinicalOrder.patient_id == patient.id) &
-                (m.ClinicalOrder.kind.in_(["Image", "Imaging"]))
-            )
-        )
-        if not img_order and facility and doctor:
-            order_id = str(uuid4())
-            order = m.ClinicalOrder(
-                id=order_id,
-                patient_id=patient.id,
-                facility_id=facility.id,
-                author_id=doctor.id,
-                kind="Image",
-                name="ECG : Resting (12-Lead)",
-                status="Completed",
-                result="Normal sinus rhythm. Heart rate 72 bpm. PR interval 150 ms. Normal axis and QRS duration. No acute ST-T changes.",
-                ordered_date=m.now().strftime("%Y-%m-%d"),
-                created_at=m.now(),
-                version=1,
-            )
-            db.add(order)
-            db.flush()
-
-            # Add document record
-            storage_key = str(uuid4())
-            (DATA_DIR / "documents").mkdir(parents=True, exist_ok=True)
-            doc_file = DATA_DIR / "documents" / storage_key
-            doc_file.write_bytes(b"%PDF-1.4 Mock ECG Diagnostic Scan Report")
-            db.add(
-                m.Document(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    facility_id=facility.id,
-                    author_id=doctor.id,
-                    title="ECG Report - Resting 12-Lead",
-                    filename="20261117-002208-000207.pdf",
-                    storage_key=storage_key,
-                    mime="application/pdf",
-                    size=len(doc_file.read_bytes()),
-                    sha256=hashlib.sha256(doc_file.read_bytes()).hexdigest(),
-                    order_id=order.id,
-                    created_at=m.now(),
-                    version=1,
-                )
-            )
+        # Demo Hariharan S patient/PIN seeding removed for security.
 
         db.commit()
         logger.info("PHR seed data verified and loaded successfully.")

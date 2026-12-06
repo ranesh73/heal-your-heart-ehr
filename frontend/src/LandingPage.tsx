@@ -35,8 +35,8 @@ import { navigate, api, setSession } from "./api";
 
 export function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [staffEmail, setStaffEmail] = useState("doctor@demo.local");
-  const [staffPassword, setStaffPassword] = useState("password123");
+  const [staffEmail, setStaffEmail] = useState("");
+  const [staffPassword, setStaffPassword] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState("");
 
@@ -1481,7 +1481,7 @@ export function LandingPage() {
                     autoComplete="current-password"
                     value={staffPassword}
                     onChange={(e) => setStaffPassword(e.target.value)}
-                    placeholder="password123"
+                    placeholder="Enter password"
                     style={{
                       width: "100%",
                       boxSizing: "border-box",

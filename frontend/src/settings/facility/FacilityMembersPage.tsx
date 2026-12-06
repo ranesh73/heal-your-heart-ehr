@@ -43,7 +43,7 @@ export function FacilityMembersPage() {
     role: "assistant",
     title: "Physician Assistant",
     phone: "",
-    password: "password123",
+    password: "",
   });
 
   const loadData = async () => {
@@ -73,6 +73,10 @@ export function FacilityMembersPage() {
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.password || formData.password.length < 8) {
+      alert("Please enter a password of at least 8 characters.");
+      return;
+    }
     try {
       await api("/admin/users", "POST", {
         name: formData.name,
@@ -80,11 +84,11 @@ export function FacilityMembersPage() {
         role: formData.role,
         title: formData.title,
         phone: formData.phone,
-        password: formData.password || "password123",
+        password: formData.password,
         facility_ids: facilities.map((f) => f.id),
       });
       setShowAddModal(false);
-      setFormData({ name: "", email: "", role: "assistant", title: "Physician Assistant", phone: "", password: "password123" });
+      setFormData({ name: "", email: "", role: "assistant", title: "Physician Assistant", phone: "", password: "" });
       await loadData();
       window.dispatchEvent(new CustomEvent("hyh_staff_updated"));
       window.dispatchEvent(new CustomEvent("hyh_setting_updated"));

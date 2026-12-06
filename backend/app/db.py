@@ -50,7 +50,7 @@ def init_db():
     log = logging.getLogger('ehr')
     m.Base.metadata.create_all(bind=engine)
 
-    if engine.dialect.name == 'sqlite' and SNAPSHOT.exists():
+    if _ENV in ('dev', 'development') and engine.dialect.name == 'sqlite' and SNAPSHOT.exists():
         try:
             # Ensure templates and related clinical tables are synced from master snapshot
             src_conn = sqlite3.connect(SNAPSHOT)
@@ -78,7 +78,7 @@ def init_db():
         except Exception as e:
             log.warning("SQLite template table sync check skipped: %s", e)
 
-    if engine.dialect.name != 'sqlite':
+    if _ENV in ('dev', 'development') and engine.dialect.name != 'sqlite':
         try:
             with engine.begin() as conn:
                 user_count = conn.execute(text("SELECT count(*) FROM users")).scalar()

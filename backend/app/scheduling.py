@@ -66,6 +66,9 @@ INACTIVE_THERAPISTS_DATA = [
 
 
 def ensure_eecp_scheduling_seed_data(db: Session):
+    import os
+    if os.getenv("ENV", "production").lower() not in ("dev", "development", "test"):
+        return
     from .security import password_hash
     default_pw_hash = password_hash("therapist123")
 

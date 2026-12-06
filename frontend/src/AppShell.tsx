@@ -629,6 +629,7 @@ export function AppShell({
                   </div>
 
                   {/* Switch Demo Role */}
+                  {import.meta.env.DEV && onSwitchRole && (
                   <div className="p-3">
                     <div className="flex items-center justify-between mb-2 px-0.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -648,7 +649,7 @@ export function AppShell({
                             type="button"
                             onClick={() => {
                               setUserMenuOpen(false);
-                              if (onSwitchRole) onSwitchRole(qr.email);
+                              onSwitchRole(qr.email);
                             }}
                             className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] transition-all cursor-pointer ${
                               isCurrent
@@ -666,6 +667,7 @@ export function AppShell({
                       })}
                     </div>
                   </div>
+                  )}
 
                   {/* Navigation & Preferences */}
                   <div className="p-1.5 space-y-0.5">

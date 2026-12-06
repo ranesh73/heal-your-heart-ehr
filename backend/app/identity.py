@@ -13,31 +13,28 @@ router = APIRouter(prefix='/api')
 
 @router.post('/auth/login')
 def login(data: s.Login, request: Request, response: Response, db=Depends(get_db)):
-    norm_identifier = data.email.strip().lower()
     raw_identifier = data.email.strip()
+    norm_identifier = "".join(raw_identifier.split()).lower()
     key = digest(norm_identifier+'|'+(request.client.host if request.client else 'local'))
-    acct_key = digest('acct|'+norm_identifier)
     recent = m.now()-timedelta(minutes=15)
     attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key==key,m.LoginAttempt.created_at>recent))
-    acct_attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key==acct_key,m.LoginAttempt.created_at>recent))
-    if attempts >= 10 or acct_attempts >= 10:
+    if attempts >= 10:
         raise HTTPException(429,'Too many sign-in attempts. Try again in 15 minutes.')
     user = db.scalar(
         select(m.User).where(
             or_(
                 m.User.email == norm_identifier,
                 m.User.phone == raw_identifier,
-                func.replace(m.User.phone, ' ', '') == raw_identifier.replace(' ', '')
+                func.replace(m.User.phone, ' ', '') == norm_identifier
             )
         )
     )
     if not user or not user.active or not password_matches(data.password,user.password_hash):
         # Retain failed attempt even though the request fails.
         db.add(m.LoginAttempt(key=key))
-        db.add(m.LoginAttempt(key=acct_key))
         db.commit()
         raise HTTPException(401,'Invalid email or password')
-    db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key.in_([key, acct_key])))
+    db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == key))
     raw = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32)
     current_time = m.now()
@@ -60,8 +57,10 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
 
 @router.post('/auth/request-otp')
 def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
+    if os.getenv('ENV', 'production').lower() == 'production' and not os.getenv('OTP_GATEWAY_ENABLED'):
+        raise HTTPException(503, 'OTP password reset is not configured for this environment.')
     raw = data.identifier.strip()
-    norm = raw.lower()
+    norm = "".join(raw.split()).lower()
     key = digest('otp|' + norm + '|' + (request.client.host if request.client else 'local'))
     recent = m.now() - timedelta(minutes=15)
     attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key == key, m.LoginAttempt.created_at > recent))
@@ -74,7 +73,7 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
             or_(
                 m.User.email == norm,
                 m.User.phone == raw,
-                func.replace(m.User.phone, ' ', '') == raw.replace(' ', '')
+                func.replace(m.User.phone, ' ', '') == norm
             )
         )
     )
@@ -108,15 +107,24 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
 
 
 @router.post('/auth/verify-otp-reset')
-def verify_otp_reset(data: s.VerifyOtpResetInput, db=Depends(get_db)):
-    norm = data.identifier.strip().lower()
+def verify_otp_reset(data: s.VerifyOtpResetInput, request: Request, db=Depends(get_db)):
+    if os.getenv('ENV', 'production').lower() == 'production' and not os.getenv('OTP_GATEWAY_ENABLED'):
+        raise HTTPException(503, 'OTP password reset is not configured for this environment.')
     raw = data.identifier.strip()
+    norm = "".join(raw.split()).lower()
+    verify_key = digest('otp_verify|' + norm + '|' + (request.client.host if request.client else 'local'))
+    recent = m.now() - timedelta(minutes=15)
+    verify_attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key == verify_key, m.LoginAttempt.created_at > recent))
+    if verify_attempts >= 10:
+        raise HTTPException(429, 'Too many OTP verification attempts. Please try again later.')
     token_row = db.scalar(
         select(m.OtpToken)
         .where(m.OtpToken.identifier == norm, m.OtpToken.purpose == 'password_reset')
         .order_by(m.OtpToken.created_at.desc())
     )
     if not token_row:
+        db.add(m.LoginAttempt(key=verify_key))
+        db.commit()
         raise HTTPException(400, 'Invalid or expired OTP session. Please request a new code.')
     if token_row.expires_at < m.now():
         db.delete(token_row)
@@ -129,6 +137,7 @@ def verify_otp_reset(data: s.VerifyOtpResetInput, db=Depends(get_db)):
 
     if token_row.otp_hash != digest(data.otp.strip()):
         token_row.attempts += 1
+        db.add(m.LoginAttempt(key=verify_key))
         db.commit()
         raise HTTPException(400, 'Incorrect verification code. Please check and try again.')
 
@@ -137,7 +146,7 @@ def verify_otp_reset(data: s.VerifyOtpResetInput, db=Depends(get_db)):
             or_(
                 m.User.email == norm,
                 m.User.phone == raw,
-                func.replace(m.User.phone, ' ', '') == raw.replace(' ', '')
+                func.replace(m.User.phone, ' ', '') == norm
             )
         )
     )
@@ -294,8 +303,10 @@ def deactivate_user(identifier:str,c=Depends(context)):
     c.allow({'admin', 'doctor'})
     row=c.staff(identifier)
     if row.id==c.user.id: raise HTTPException(409,'Cannot deactivate your own account')
+    if c.user.role != 'admin' and row.role == 'admin':
+        raise HTTPException(403,'Only administrators can deactivate administrator accounts')
     fids=list(c.db.scalars(select(m.UserFacility.facility_id).where(m.UserFacility.user_id==row.id)))
-    if c.user.role not in {'admin', 'doctor'} and not set(fids).issubset(c.facility_ids):
+    if c.user.role != 'admin' and not set(fids).issubset(c.facility_ids):
         raise HTTPException(403,'Staff has access outside your scope')
     row.active=False; row.version+=1
     c.db.execute(delete(m.StaffSession).where(m.StaffSession.user_id==row.id))
@@ -324,6 +335,8 @@ def facility(data:s.FacilityInput,c=Depends(context)):
 @router.put('/admin/facilities/{identifier}')
 def update_facility(identifier:str, data:s.FacilityInput, c=Depends(context)):
     c.allow({'admin', 'doctor'})
+    if c.user.role != 'admin' and identifier not in c.facility_ids:
+        raise HTTPException(403, 'Cannot modify an unauthorized branch')
     row = c.db.get(m.Facility, identifier)
     if not row: raise HTTPException(404, 'Facility not found')
     d = data.model_dump()
@@ -345,6 +358,8 @@ def update_facility(identifier:str, data:s.FacilityInput, c=Depends(context)):
 @router.post('/admin/facilities/{identifier}/status')
 def toggle_facility_status(identifier:str, c=Depends(context)):
     c.allow({'admin', 'doctor'})
+    if c.user.role != 'admin' and identifier not in c.facility_ids:
+        raise HTTPException(403, 'Cannot modify an unauthorized branch')
     row = c.db.get(m.Facility, identifier)
     if not row: raise HTTPException(404, 'Facility not found')
     row.active = not row.active
@@ -355,6 +370,8 @@ def toggle_facility_status(identifier:str, c=Depends(context)):
 
 @router.get('/facilities/{identifier}/members')
 def facility_members(identifier:str, c=Depends(context)):
+    if c.user.role != 'admin' and identifier not in c.facility_ids:
+        raise HTTPException(403, 'Cannot view members for an unauthorized branch')
     all_users = list(c.db.scalars(select(m.User).order_by(m.User.name)))
     mapped_uids = set(c.db.scalars(select(m.UserFacility.user_id).where(m.UserFacility.facility_id==identifier)))
     return [
@@ -369,6 +386,10 @@ def update_facility_members(identifier:str, data:dict, c=Depends(context)):
     if c.user.role != 'admin' and identifier not in c.facility_ids:
         raise HTTPException(403,'Cannot modify members for an unauthorized branch')
     user_ids = set(data.get('user_ids', []))
+    if user_ids:
+        existing_uids = set(c.db.scalars(select(m.User.id).where(m.User.id.in_(user_ids))))
+        if existing_uids != user_ids:
+            raise HTTPException(400, 'One or more user IDs do not exist')
     # Remove existing associations for this facility
     c.db.execute(delete(m.UserFacility).where(m.UserFacility.facility_id==identifier))
     # Add new associations
@@ -398,6 +419,8 @@ def list_facility_resources(c=Depends(context)):
 def add_facility_resource(data:dict, c=Depends(context)):
     c.allow({'admin', 'doctor'})
     fid = data.get('facility_id') or c.facility_id
+    if c.user.role != 'admin' and fid not in c.facility_ids:
+        raise HTTPException(403, 'Cannot add resources to an unauthorized branch')
     row = m.Resource(
         facility_id=fid,
         name=data['name'],

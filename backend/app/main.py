@@ -67,7 +67,7 @@ async def headers(request:Request,call_next):
     if is_doc_stream and not path.startswith('/api/phr/'):
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; object-src 'self' data: blob:; base-uri 'self'; form-action 'self'"
-        response.headers['Cache-Control'] = 'private, max-age=3600'
+        response.headers['Cache-Control'] = 'no-store'
     else:
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
@@ -104,10 +104,14 @@ def startup_sync():
         from . import db
         db.init_db()
     except Exception as e:
+        if not _IS_DEV_ENV:
+            raise
         logging.getLogger('ehr').warning('Startup init_db failed: %s', e)
     try:
         settings_router.load_store()
     except Exception as e:
+        if not _IS_DEV_ENV:
+            raise
         logging.getLogger('ehr').warning('Startup settings sync failed: %s', e)
     try:
         from .db import engine
@@ -135,31 +139,38 @@ def startup_sync():
                 )
             """))
     except Exception as e:
+        if not _IS_DEV_ENV:
+            raise
         logging.getLogger('ehr').warning('Startup migration failed: %s', e)
-    try:
-        from .db import SessionLocal
-        with SessionLocal() as db:
-            flowsheets.ensure_flowsheet_seed_data(db)
-            tasks_workflow.ensure_clinical_tasks_seed_data(db)
-            recalls.ensure_recalls_seed_data(db)
-            phr_service.ensure_phr_seed_data(db)
-            from .billing_service import ensure_all_facilities_billing_defaults
-            ensure_all_facilities_billing_defaults(db)
-            scheduling.ensure_eecp_scheduling_seed_data(db)
-            db.commit()
-    except Exception as e:
-        logging.getLogger('ehr').warning('Startup seed data failed: %s', e)
+    if _IS_DEV_ENV:
+        try:
+            from .db import SessionLocal
+            with SessionLocal() as db:
+                flowsheets.ensure_flowsheet_seed_data(db)
+                tasks_workflow.ensure_clinical_tasks_seed_data(db)
+                recalls.ensure_recalls_seed_data(db)
+                phr_service.ensure_phr_seed_data(db)
+                from .billing_service import ensure_all_facilities_billing_defaults
+                ensure_all_facilities_billing_defaults(db)
+                scheduling.ensure_eecp_scheduling_seed_data(db)
+                db.commit()
+        except Exception as e:
+            logging.getLogger('ehr').warning('Startup seed data failed: %s', e)
     try:
         from .db import SessionLocal
         from .device_import_service import backfill_and_repair_documents
         with SessionLocal() as db:
             backfill_and_repair_documents(db)
     except Exception as e:
+        if not _IS_DEV_ENV:
+            raise
         logging.getLogger('ehr').warning('Startup backfill_and_repair_documents failed: %s', e)
     try:
         from .device_import_service import poller
         poller.start()
     except Exception as e:
+        if not _IS_DEV_ENV:
+            raise
         logging.getLogger('ehr').warning('Startup device import poller failed: %s', e)
 
 
@@ -173,7 +184,7 @@ def shutdown_background_tasks():
 
 
 @app.get('/api/health')
-def health(): return {'status':'ok','mode':'development','external_integrations':False}
+def health(): return {'status':'ok','mode':_ENV,'external_integrations':False}
 
 
 @app.get('/healthz')

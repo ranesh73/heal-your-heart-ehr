@@ -187,18 +187,20 @@ function Login({ onLogin }: { onLogin: () => void }) {
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "doctor@demo.local", password: "password123" },
+    defaultValues: { email: "", password: "" },
   });
   const [error, setError] = useState<unknown>();
 
-  const quickRoles = [
-    { role: "Doctor", email: "doctor@demo.local" },
-    { role: "Assistant", email: "assistant@demo.local" },
-    { role: "Therapist", email: "therapist@demo.local" },
-    { role: "Reception", email: "reception@demo.local" },
-    { role: "Billing", email: "billing@demo.local" },
-    { role: "Admin", email: "admin@demo.local" },
-  ];
+  const quickRoles = import.meta.env.DEV
+    ? [
+        { role: "Doctor", email: "doctor@demo.local" },
+        { role: "Assistant", email: "assistant@demo.local" },
+        { role: "Therapist", email: "therapist@demo.local" },
+        { role: "Reception", email: "reception@demo.local" },
+        { role: "Billing", email: "billing@demo.local" },
+        { role: "Admin", email: "admin@demo.local" },
+      ]
+    : [];
 
   return (
     <div className="login-layout">
@@ -313,45 +315,35 @@ function Login({ onLogin }: { onLogin: () => void }) {
             </Button>
           </form>
 
-          <div style={{ marginTop: 14 }}>
-            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>
-              QUICK DEMO ROLES:
-            </span>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-              {quickRoles.map((qr) => (
-                <button
-                  key={qr.role}
-                  type="button"
-                  onClick={() => {
-                    setValue("email", qr.email);
-                    setValue("password", "password123");
-                  }}
-                  style={{
-                    fontSize: 11,
-                    padding: "3px 8px",
-                    borderRadius: 4,
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    color: "#334155",
-                    cursor: "pointer",
-                  }}
-                >
-                  {qr.role}
-                </button>
-              ))}
+          {import.meta.env.DEV && quickRoles.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>
+                QUICK DEMO ROLES:
+              </span>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                {quickRoles.map((qr) => (
+                  <button
+                    key={qr.role}
+                    type="button"
+                    onClick={() => {
+                      setValue("email", qr.email);
+                    }}
+                    style={{
+                      fontSize: 11,
+                      padding: "3px 8px",
+                      borderRadius: 4,
+                      border: "1px solid #cbd5e1",
+                      background: "#f8fafc",
+                      color: "#334155",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {qr.role}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div style={{ marginTop: 8, fontSize: 11, color: "#64748b" }}>
-              Demo password: <code style={{ background: "#f1f5f9", padding: "1px 5px", borderRadius: 3, color: "#0f172a" }}>password123</code> (or <code style={{ background: "#f1f5f9", padding: "1px 5px", borderRadius: 3, color: "#0f172a" }}>OoDC4hdJkhoRrPWYSjk0TdLI</code>)
-            </div>
-          </div>
-
-          <div className="login-note" style={{ marginTop: 16 }}>
-            <ShieldCheck size={19} />
-            <p>
-              Synthetic demonstration data only. Local demo credentials are in{" "}
-              <code>.demo-credentials.txt</code> in the project folder.
-            </p>
-          </div>
+          )}
         </div>
       </section>
     </div>
@@ -651,17 +643,9 @@ function Workspace() {
             navigate("/");
           }
         }}
-        onSwitchRole={async (email) => {
-          try {
-            const r = await api("/auth/login", "POST", { email, password: "password123" });
-            setSession(r.csrf, r.facility_id || "");
-            await qc.invalidateQueries();
-            await qc.refetchQueries({ queryKey: ["me"] });
-            notify(`Switched role to ${r.user?.role || email}`);
-          } catch (e: any) {
-            notify("Could not switch role: " + (e?.message || "Error"));
-          }
-        }}
+        onSwitchRole={import.meta.env.DEV ? async (_email) => {
+          notify("Role switching requires signing in with that user's credentials.");
+        } : undefined}
       >
         <div className={`w-full min-w-0 ${page === "encounter" ? "main-encounter" : (page === "patients" && parts[1] ? "main-patient-chart" : "")}`}>
           {page === "home" && (

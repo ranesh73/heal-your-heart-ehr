@@ -22,8 +22,8 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
-  const [identifier, setIdentifier] = useState("doctor@demo.local");
-  const [password, setPassword] = useState("password123");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loginMode, setLoginMode] = useState<"password" | "otp">("password");
   const [otpStep, setOtpStep] = useState<"request" | "verify">("request");
@@ -33,14 +33,16 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  const quickRoles = [
-    { label: "Doctor", id: "doctor@demo.local", pass: "password123", role: "Physician" },
-    { label: "Assistant", id: "assistant@demo.local", pass: "password123", role: "Physician Assistant" },
-    { label: "Therapist", id: "therapist@demo.local", pass: "password123", role: "EECP Therapist" },
-    { label: "Reception", id: "reception@demo.local", pass: "password123", role: "Front Desk Receptionist" },
-    { label: "Billing", id: "billing@demo.local", pass: "password123", role: "Chartered Accountant" },
-    { label: "Admin", id: "admin@demo.local", pass: "password123", role: "Practice Administrator" },
-  ];
+  const quickRoles = import.meta.env.DEV
+    ? [
+        { label: "Doctor", id: "doctor@demo.local", role: "Physician" },
+        { label: "Assistant", id: "assistant@demo.local", role: "Physician Assistant" },
+        { label: "Therapist", id: "therapist@demo.local", role: "EECP Therapist" },
+        { label: "Reception", id: "reception@demo.local", role: "Front Desk Receptionist" },
+        { label: "Billing", id: "billing@demo.local", role: "Chartered Accountant" },
+        { label: "Admin", id: "admin@demo.local", role: "Practice Administrator" },
+      ]
+    : [];
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,7 +100,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     try {
       const res = await api("/auth/login", "POST", {
         email: identifier.trim(),
-        password: password || "password123",
+        password,
       });
 
       setSession(res.csrf, res.facility_id || "");
@@ -392,32 +394,33 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             >
               Demo staff access
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
-                gap: "8px",
-              }}
-            >
-              {quickRoles.map((r) => {
-                const isSelected = identifier === r.id;
-                return (
-                  <button
-                    key={r.label}
-                    type="button"
-                    data-testid={`demo-login-${r.label.toLowerCase()}`}
-                    onClick={() => {
-                      setIdentifier(r.id);
-                      setPassword(r.pass);
-                      setError(null);
-                    }}
-                    className={`hyh-role-chip ${isSelected ? "active" : ""}`}
-                  >
-                    <span>{r.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {import.meta.env.DEV && quickRoles.length > 0 && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gap: "8px",
+                }}
+              >
+                {quickRoles.map((r) => {
+                  const isSelected = identifier === r.id;
+                  return (
+                    <button
+                      key={r.label}
+                      type="button"
+                      data-testid={`demo-login-${r.label.toLowerCase()}`}
+                      onClick={() => {
+                        setIdentifier(r.id);
+                        setError(null);
+                      }}
+                      className={`hyh-role-chip ${isSelected ? "active" : ""}`}
+                    >
+                      <span>{r.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Footer Card Link: Don't have an account? */}

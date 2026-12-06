@@ -247,6 +247,9 @@ class ClinicalTaskCommentCreate(BaseModel):
 
 # --- Seeding ---
 def ensure_clinical_tasks_seed_data(db):
+    import os
+    if os.getenv("ENV", "production").lower() not in ("dev", "development", "test"):
+        return
     facilities = db.scalars(select(m.Facility).where(m.Facility.active == True)).all()
     if not facilities:
         return

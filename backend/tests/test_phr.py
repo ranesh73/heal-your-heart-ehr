@@ -10,7 +10,7 @@ from app.main import app
 from app.db import SessionLocal
 from app import models as m
 from app.security import digest
-from app.phr_service import ensure_phr_seed_data, extract_6digit_patient_id
+from app.phr_service import ensure_phr_seed_data
 
 client = TestClient(app)
 
@@ -327,13 +327,12 @@ def test_phr_access_1click_activation_workflow():
     assert disable_resp.status_code == 200
     assert disable_resp.json()["enabled"] is False
 
-    # 9. Verify revoked account receives 403 Forbidden
+    # 9. Verify revoked account receives 401 (no account enumeration)
     blocked_login = client.post("/api/phr/auth/login", json={
         "identifier": "isaac.newton@demo.local",
         "password": reset_temp,
     })
-    assert blocked_login.status_code == 403
-    assert "disabled or has been revoked" in blocked_login.json()["detail"]
+    assert blocked_login.status_code == 401
 
 
 def test_phr_settings_admin_crud():
@@ -448,8 +447,7 @@ def test_patient_registration_with_photo_and_phr_conditional_email():
     assert "image/jpeg" in photo_resp.headers.get("content-type", "")
 
     # 4. Verify PHR access was auto-created with high-entropy temp credentials (predictable MRN rejected)
-    from app.phr_service import extract_6digit_patient_id
-    six_digit_id = extract_6digit_patient_id(pat2.get("mrn") or pat2_id)
+    six_digit_id = str(pat2.get("mrn") or pat2_id).split("-")[-1].zfill(6)[-6:]
     bad_login = client.post("/api/phr/auth/login", json={
         "identifier": p2_email,
         "password": six_digit_id,

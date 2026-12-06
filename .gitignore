@@ -11,7 +11,7 @@ __pycache__/
 *.sqlite-*
 data/
 !backend/seed_data/
-!backend/seed_data/**
+backend/seed_data/*.db
 test-results/
 playwright-report/
 

@@ -34,7 +34,6 @@ from .phr_service import (
     hash_pin_or_password,
     hash_password_bcrypt,
     verify_password_bcrypt,
-    extract_6digit_patient_id,
     FACILITIES_CONFIG,
     DEFAULT_MODULES,
     DEFAULT_MESSAGING_PREFS,
@@ -75,7 +74,8 @@ def get_current_patient(
         )
         if session:
             patient = db.get(m.Patient, session.patient_id)
-            if patient:
+            acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == session.patient_id)) if patient else None
+            if patient and acc and acc.is_active:
                 return patient
 
         raise HTTPException(401, "Invalid or expired session. Please sign in again.")
@@ -150,9 +150,9 @@ def phr_login(payload: LoginPayload, request: Request):
     try:
         raw_ident = payload.identifier.strip()
         ident = raw_ident.lower()
-        norm_phone = raw_ident.replace(" ", "")
+        norm_ident = "".join(raw_ident.split()).lower()
         client_ip = request.client.host if request.client else "local"
-        throttle_key = hashlib.sha256(f"phr_login|{ident}|{client_ip}".encode("utf-8")).hexdigest()
+        throttle_key = hashlib.sha256(f"phr_login|{norm_ident}|{client_ip}".encode("utf-8")).hexdigest()
         recent = m.now() - timedelta(minutes=15)
         recent_failures = db.scalar(
             select(func.count()).select_from(m.LoginAttempt).where(
@@ -168,29 +168,38 @@ def phr_login(payload: LoginPayload, request: Request):
             select(m.Patient).where(
                 or_(
                     and_(m.Patient.email != "", func.lower(m.Patient.email) == ident),
-                    and_(m.Patient.phone != "", or_(m.Patient.phone == raw_ident, func.replace(m.Patient.phone, " ", "") == norm_phone)),
+                    and_(m.Patient.phone != "", or_(m.Patient.phone == raw_ident, func.lower(func.replace(m.Patient.phone, " ", "")) == norm_ident)),
                     func.lower(m.Patient.mrn) == ident,
                 )
             )
         )
+
+        pat_throttle_key = hashlib.sha256(f"phr_login_pat|{patient.id}".encode("utf-8")).hexdigest() if patient else None
+        if pat_throttle_key:
+            pat_failures = db.scalar(
+                select(func.count()).select_from(m.LoginAttempt).where(
+                    m.LoginAttempt.key == pat_throttle_key,
+                    m.LoginAttempt.created_at > recent,
+                )
+            )
+            if pat_failures >= 5:
+                raise HTTPException(429, "Too many failed sign-in attempts. Please try again later.")
 
         acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id)) if patient else None
         valid_pw = False
         if patient and acc and acc.is_active and acc.password_hash and payload.password:
             valid_pw = verify_password_bcrypt(payload.password, acc.password_hash)
 
-        if patient and acc and not acc.is_active:
-            raise HTTPException(
-                403,
-                "PHR Access is disabled or has been revoked for this account. Please contact Heal Your Heart clinic."
-            )
-
         if not valid_pw:
             db.add(m.LoginAttempt(key=throttle_key))
+            if pat_throttle_key:
+                db.add(m.LoginAttempt(key=pat_throttle_key))
             db.commit()
             raise HTTPException(401, "Invalid credentials. Please check your identifier and password.")
 
         db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == throttle_key))
+        if pat_throttle_key:
+            db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == pat_throttle_key))
 
         # Create session token (24h TTL)
         raw_token = secrets.token_urlsafe(32)
@@ -311,34 +320,34 @@ def phr_unlock(payload: PinUnlockPayload, patient: m.Patient = Depends(get_curre
 @router.get("/auth/me")
 def get_current_phr_patient(patient: m.Patient = Depends(get_current_patient)):
     db: Session = SessionLocal()
-    is_default_pw = False
+    must_change = False
     try:
         acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
-        six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
-        if acc and acc.password_hash:
-            is_default_pw = verify_password_bcrypt(six_digit_id, acc.password_hash)
+        must_change = bool(getattr(acc, "must_change_password", False)) if acc else False
     finally:
         db.close()
 
-    age = (date.today() - patient.dob).days // 365 if patient.dob else 23
+    age = (date.today() - patient.dob).days // 365 if patient.dob else None
     patient_info = {
         "id": patient.id,
         "mrn": patient.mrn,
         "first_name": patient.first_name,
         "last_name": patient.last_name,
         "full_name": f"{patient.first_name} {patient.last_name}".strip(),
-        "gender": patient.sex or "Male",
+        "gender": patient.sex or "",
         "dob": patient.dob.isoformat() if patient.dob else None,
         "age": age,
-        "phone": patient.phone or "+91 98407 12345",
-        "email": patient.email or "hariharan.s@example.com",
-        "address": patient.address or "No. 14, East Coast Road, Neelankarai, Chennai 600115",
-        "emergency_contact": "S. Sundar (Father) - +91 98401 99999",
-        "is_default_password": is_default_pw,
+        "phone": patient.phone or "",
+        "email": patient.email or "",
+        "address": patient.address or "",
+        "emergency_contact": patient.emergency_name or "",
+        "is_default_password": must_change,
+        "must_change_password": must_change,
     }
     return {
         **patient_info,
-        "is_default_password": is_default_pw,
+        "is_default_password": must_change,
+        "must_change_password": must_change,
         "patient": patient_info,
     }
 

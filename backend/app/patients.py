@@ -194,14 +194,14 @@ def import_patients(file: UploadFile = File(...), dry_run: bool = False, c=Depen
             sex = 'Other'
         
         parsed_dob = None
-        for fmt in ('%m/%d/%Y', '%Y-%m-%d', '%d-%m-%Y', '%d/%m/%Y', '%m-%d-%Y'):
+        for fmt in ('%d/%m/%Y', '%d-%m-%Y', '%Y-%m-%d', '%m/%d/%Y', '%m-%d-%Y'):
             try:
                 parsed_dob = datetime.strptime(dob_raw, fmt).date()
                 break
             except ValueError:
                 pass
         if not parsed_dob:
-            errors.append(f"Row {idx}: Invalid Date Of Birth '{dob_raw}'. Expected format mm/dd/yyyy.")
+            errors.append(f"Row {idx}: Invalid Date Of Birth '{dob_raw}'. Expected format dd/mm/yyyy or yyyy-mm-dd.")
             continue
 
         phone = mobile_phone or home_phone
@@ -214,7 +214,11 @@ def import_patients(file: UploadFile = File(...), dry_run: bool = False, c=Depen
         if rec_id:
             dup_conditions.append(m.Patient.mrn == rec_id)
         
-        existing = c.db.scalar(select(m.Patient).where(or_(*dup_conditions)))
+        existing = c.db.scalar(
+            select(m.Patient)
+            .join(m.PatientFacility, m.PatientFacility.patient_id == m.Patient.id)
+            .where(m.PatientFacility.facility_id == c.facility_id, or_(*dup_conditions))
+        )
         if existing:
             skipped.append({"row": idx, "name": f"{first_name} {last_name}", "reason": f"Duplicate of existing patient (MRN: {existing.mrn})"})
             continue
@@ -230,44 +234,54 @@ def import_patients(file: UploadFile = File(...), dry_run: bool = False, c=Depen
             imported.append({"id": None, "name": f"{first_name} {last_name}", "mrn": rec_id or "(auto)"})
             continue
         
-        mrn = rec_id if rec_id and not c.db.scalar(select(m.Patient).where(m.Patient.mrn == rec_id)) else next_number(c.db, branch.code + '-MR')
-        full_address = f"{addr1}, {addr2}".strip(', ') if addr1 or addr2 else ''
-        
-        patient = m.Patient(
-            mrn=mrn,
-            first_name=first_name,
-            last_name=last_name,
-            dob=parsed_dob,
-            sex=sex,
-            primary_facility_id=c.facility_id,
-            phone=phone,
-            email=email,
-            address=full_address,
-            area=area,
-            city=city,
-            district=city,
-            state=state,
-            postal_code=zip_code,
-            emergency_name=cg_name,
-            active=True
-        )
-        c.db.add(patient)
-        c.db.flush()
-        c.db.add(m.PatientFacility(patient_id=patient.id, facility_id=c.facility_id))
-        imported.append({"id": patient.id, "name": f"{patient.first_name} {patient.last_name}", "mrn": patient.mrn})
-        pending_in_batch += 1
-        if pending_in_batch >= BATCH_SIZE:
-            c.db.commit()
-            committed_count += pending_in_batch
-            pending_in_batch = 0
+        try:
+            mrn = rec_id if rec_id and not c.db.scalar(select(m.Patient).where(m.Patient.mrn == rec_id)) else next_number(c.db, branch.code + '-MR')
+            full_address = f"{addr1}, {addr2}".strip(', ') if addr1 or addr2 else ''
+            
+            patient = m.Patient(
+                mrn=mrn,
+                first_name=first_name,
+                last_name=last_name,
+                dob=parsed_dob,
+                sex=sex,
+                primary_facility_id=c.facility_id,
+                phone=phone,
+                email=email,
+                address=full_address,
+                area=area,
+                city=city,
+                district=city,
+                state=state,
+                postal_code=zip_code,
+                emergency_name=cg_name,
+                active=True
+            )
+            c.db.add(patient)
+            c.db.flush()
+            c.db.add(m.PatientFacility(patient_id=patient.id, facility_id=c.facility_id))
+            imported.append({"id": patient.id, "name": f"{patient.first_name} {patient.last_name}", "mrn": patient.mrn})
+            pending_in_batch += 1
+            if pending_in_batch >= BATCH_SIZE:
+                c.db.commit()
+                committed_count += pending_in_batch
+                pending_in_batch = 0
+        except Exception as row_exc:
+            c.db.rollback()
+            # Uncommitted rows in the failed batch were rolled back
+            if pending_in_batch > 0:
+                del imported[-pending_in_batch:]
+                pending_in_batch = 0
+            errors.append(f"Row {idx}: Failed to import ({type(row_exc).__name__}).")
     
     if not dry_run:
-        c.audit('import_patients', branch, f"Imported {len(imported)} patients, skipped {len(skipped)}")
+        c.audit('import_patients', branch, f"Imported {committed_count + pending_in_batch} patients, skipped {len(skipped)}")
         c.db.commit()
         committed_count += pending_in_batch
     return {
         "dry_run": dry_run,
         "imported": 0 if dry_run else committed_count,
+        "committed": 0 if dry_run else committed_count,
+        "failed": len(errors),
         "would_import": len(imported) if dry_run else committed_count,
         "skipped": len(skipped),
         "total": len(data_rows),

@@ -471,27 +471,6 @@ export function PhrLoginPage({
           )}
         </div>
 
-        {/* Demo Fast Login Link */}
-        <div style={{ marginTop: 14, textAlign: "center" }}>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("hariharan.s@example.com");
-              setPassword("000007");
-            }}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#0d9488",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-          >
-            Fill Demo Credentials: Hariharan S (000007)
-          </button>
-        </div>
       </div>
 
       {/* Footer Below Card */}
