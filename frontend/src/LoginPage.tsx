@@ -14,6 +14,7 @@ import {
 import { api, setSession, navigate } from "./api";
 import { HealYourHeartLogo } from "./HealYourHeartLogo";
 import { AnimatedArrowButton } from "./AnimatedArrowButton";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import "./uiverseLogin.css";
 
 interface LoginPageProps {
@@ -118,31 +119,24 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
       {/* Top Navbar */}
       <header className="hyh-login-header">
         <HealYourHeartLogo size="sm" clickable={true} />
-        <AnimatedArrowButton
-          label="Back to Website"
-          direction="left"
-          size="sm"
+        <button
+          type="button"
+          className="hyh-login-back-btn"
           onClick={() => navigate("/")}
-        />
+        >
+          <ArrowLeft size={14} />
+          <span>Back to website</span>
+        </button>
       </header>
 
-      {/* Main Content Card (Uiverse elevated clinical card) */}
+      {/* Main Content Card */}
       <main className="hyh-login-main">
         <div data-testid="login-card" className="hyh-login-card">
-          <div className="hyh-login-card-accent" />
-
           {/* Card Brand Header */}
           <div className="hyh-login-brand-header">
-            <div style={{ display: "inline-block", marginBottom: "8px" }}>
-              <img
-                src="/images/hyh_logo.png"
-                alt="Heal Your Heart Logo"
-                style={{ height: "42px", width: "auto", objectFit: "contain" }}
-              />
-            </div>
-            <h2 className="hyh-login-title">Sign In to Heal Your Heart EHR</h2>
+            <h2 className="hyh-login-title">Sign in to Heal Your Heart EHR</h2>
             <p className="hyh-login-subtitle">
-              Authorized Clinical &amp; Administrative Practice Portal
+              Clinical &amp; administrative practice portal
             </p>
           </div>
 
@@ -332,23 +326,23 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               ) : (
                 <form onSubmit={handleVerifyOtpLogin}>
                   <div className="hyh-input-group" style={{ marginBottom: "20px" }}>
-                    <span className="hyh-floating-label">Enter 6-Digit Verification Code</span>
-                    <input
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
-                      placeholder="123456"
-                      className="hyh-input-box"
-                      style={{
-                        paddingLeft: "14px",
-                        fontSize: "18px",
-                        letterSpacing: "5px",
-                        textAlign: "center",
-                        fontWeight: 700,
-                      }}
-                    />
+                    <span className="hyh-floating-label">Enter 6-digit verification code</span>
+                    <div style={{ display: "flex", justifyContent: "center", paddingTop: "4px" }}>
+                      <InputOTP
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(val) => setOtpCode(val)}
+                      >
+                        <InputOTPGroup>
+                          <InputOTPSlot index={0} />
+                          <InputOTPSlot index={1} />
+                          <InputOTPSlot index={2} />
+                          <InputOTPSlot index={3} />
+                          <InputOTPSlot index={4} />
+                          <InputOTPSlot index={5} />
+                        </InputOTPGroup>
+                      </InputOTP>
+                    </div>
                   </div>
                   <button
                     type="submit"
@@ -382,28 +376,21 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           {/* Quick Demo Role Selector */}
           <div
             style={{
-              marginTop: "26px",
-              paddingTop: "20px",
-              borderTop: "1px solid #edf5f5",
+              marginTop: "22px",
+              paddingTop: "16px",
+              borderTop: "1px solid #e2e8f0",
             }}
           >
             <div
               style={{
-                fontSize: "11.5px",
-                fontWeight: 700,
-                color: "#5c7377",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
+                fontSize: "12px",
+                fontWeight: 500,
+                color: "#64748b",
                 marginBottom: "10px",
-                textAlign: "center",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "6px",
+                textAlign: "left",
               }}
             >
-              <Sparkles size={13} color="#0b6e75" />
-              <span>Quick Demo Staff Access</span>
+              Demo staff access
             </div>
             <div
               style={{

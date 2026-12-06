@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import { Toaster } from "@/components/ui/sonner";
+import { toast as sonnerToast } from "sonner";
 import {
   QueryClient,
   QueryClientProvider,
@@ -433,8 +435,7 @@ function Workspace() {
   };
 
   const notify = (text: string) => {
-    setToast(text);
-    setTimeout(() => setToast(""), 5000);
+    sonnerToast(text);
   };
   const refresh = async () => {
     await qc.invalidateQueries();
@@ -751,12 +752,7 @@ function Workspace() {
         currentPage={page}
         hideFloatingLauncher={true}
       />
-      {toast && (
-        <div className="toast" role="status">
-          <ShieldCheck size={17} />
-          {toast}
-        </div>
-      )}
+      <Toaster position="bottom-right" />
     </AppContext.Provider>
   );
 }

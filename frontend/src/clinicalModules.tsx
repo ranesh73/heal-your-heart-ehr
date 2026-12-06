@@ -126,85 +126,100 @@ export function DocumentsPage() {
   ];
 
   return (
-    <div className="charm-module-wrap">
-      <PageHeading
-        eyebrow="Clinical Repository"
-        title="Documents & Files"
-        description="Practice document inbox, patient identification records, and signed medical consents."
-        actions={
-          <Button onClick={() => setModal(true)}>
-            <Upload size={15} />
-            Upload Document
-          </Button>
-        }
-      />
+    <div className="max-w-[1380px] mx-auto px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h1 className="text-[21px] font-semibold text-slate-900 tracking-normal m-0">
+          Documents &amp; files
+        </h1>
+        <button
+          type="button"
+          onClick={() => setModal(true)}
+          className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
+        >
+          <Upload size={14} />
+          <span>Upload document</span>
+        </button>
+      </div>
 
-      <div className="toolbar" style={{ marginBottom: 16 }}>
-        <div className="actions">
-          {["all", "Consent", "Discharge Summary", "ID Proof"].map((c) => (
-            <Button
-              key={c}
-              variant={category === c ? "primary" : "secondary"}
-              onClick={() => setCategory(c)}
-            >
-              {c === "all" ? "All Categories" : c}
-            </Button>
-          ))}
+      <div className="bg-white border border-slate-200 rounded-[6px] overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-1.5">
+          {["all", "Consent", "Discharge Summary", "ID Proof"].map((c) => {
+            const active = category === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`h-7 px-3 rounded-[4px] text-[12px] font-medium transition-colors cursor-pointer border ${
+                  active
+                    ? "bg-white text-[#0B6E75] border-[#0B6E75]/40 font-semibold"
+                    : "bg-transparent text-slate-600 border-transparent hover:bg-slate-100"
+                }`}
+              >
+                {c === "all" ? "All categories" : c}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[13px]">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/50 text-[12px] font-medium text-slate-500">
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Document title</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Category</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Patient</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Uploaded by</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Upload date</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {mockDocs
+                .filter((d) => (category === "all" ? true : d.category === category))
+                .map((d) => (
+                  <tr key={d.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-2.5 px-4">
+                      <div className="font-semibold text-slate-900">{d.title}</div>
+                      <div className="text-[11.5px] text-slate-500 tabular-nums mt-0.5">{d.size}</div>
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <span className="inline-block px-2 py-0.5 rounded-[4px] bg-slate-100 border border-slate-200 text-slate-700 text-[11.5px] font-medium">
+                        {d.category}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <button
+                        type="button"
+                        onClick={() => navigate("/patients/" + d.patient_id)}
+                        className="font-medium text-[#0B6E75] hover:underline cursor-pointer text-left"
+                      >
+                        {patientName(d.patient_id, patients)}
+                      </button>
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-700">{d.uploaded_by}</td>
+                    <td className="py-2.5 px-4 text-slate-600 tabular-nums whitespace-nowrap">
+                      {day(d.created_at)}
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => notify("Document download simulated.")}
+                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+                      >
+                        <Download size={13} className="text-slate-500" />
+                        <span>Download</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <Table
-        rows={mockDocs.filter((d) => (category === "all" ? true : d.category === category))}
-        columns={[
-          {
-            title: "Document Title",
-            render: (d) => (
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <FileText size={20} color="#0f4c81" />
-                <div>
-                  <strong>{d.title}</strong>
-                  <small className="cell-sub">{d.category} · {d.size}</small>
-                </div>
-              </div>
-            ),
-          },
-          {
-            title: "Patient",
-            render: (d) => (
-              <button
-                className="text-link"
-                onClick={() => navigate("/patients/" + d.patient_id)}
-              >
-                {patientName(d.patient_id, patients)}
-              </button>
-            ),
-          },
-          {
-            title: "Uploaded By",
-            render: (d) => <span>{d.uploaded_by}</span>,
-          },
-          {
-            title: "Upload Date",
-            render: (d) => <span className="mono">{day(d.created_at)}</span>,
-          },
-          {
-            title: "Actions",
-            render: (d) => (
-              <Button
-                variant="secondary"
-                onClick={() => notify("Document download simulated.")}
-              >
-                <Download size={14} />
-                Download
-              </Button>
-            ),
-          },
-        ]}
-        empty="No documents uploaded in this category."
-      />
-
       {modal && (
-        <Modal title="Upload Patient Document" onClose={() => setModal(false)}>
+        <Modal title="Upload patient document" onClose={() => setModal(false)}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <label className="field">
               <span>Patient</span>

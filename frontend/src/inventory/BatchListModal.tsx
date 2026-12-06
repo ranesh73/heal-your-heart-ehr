@@ -95,20 +95,20 @@ export function BatchListModal({ item, onClose, onAddStockClick }: BatchListModa
                   <td style={{ padding: "10px 12px", color: "#64748b" }}>
                     {b.initial_quantity} {item.unit || ""}
                   </td>
-                  <td style={{ padding: "10px 12px", fontWeight: 700, color: b.current_balance > 0 ? "#0d9488" : "#94a3b8" }}>
+                  <td style={{ padding: "10px 12px", fontWeight: 700, color: b.current_balance > 0 ? "#0B6E75" : "#94a3b8", fontVariantNumeric: "tabular-nums" }}>
                     {b.current_balance} {item.unit || ""}
                   </td>
                   <td style={{ padding: "10px 12px" }}>
                     {b.is_expired ? (
-                      <span style={{ fontSize: 11, background: "#fee2e2", color: "#991b1b", padding: "2px 8px", borderRadius: 12, fontWeight: 600 }}>
+                      <span style={{ fontSize: 11, background: "#fee2e2", color: "#991b1b", padding: "2px 7px", borderRadius: 4, fontWeight: 600 }}>
                         Expired
                       </span>
                     ) : b.current_balance <= 0 ? (
-                      <span style={{ fontSize: 11, background: "#f1f5f9", color: "#64748b", padding: "2px 8px", borderRadius: 12, fontWeight: 600 }}>
+                      <span style={{ fontSize: 11, background: "#f1f5f9", color: "#64748b", padding: "2px 7px", borderRadius: 4, fontWeight: 600 }}>
                         Depleted
                       </span>
                     ) : (
-                      <span style={{ fontSize: 11, background: "#ccfbf1", color: "#0f766e", padding: "2px 8px", borderRadius: 12, fontWeight: 600 }}>
+                      <span style={{ fontSize: 11, background: "#ecfdf5", color: "#15803d", padding: "2px 7px", borderRadius: 4, fontWeight: 600 }}>
                         Active
                       </span>
                     )}

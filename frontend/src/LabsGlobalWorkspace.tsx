@@ -29,7 +29,36 @@ const COMPACT_SELECT_STYLE: React.CSSProperties = {
   padding: "4px 10px",
   fontSize: 12.5,
   lineHeight: "1.3",
+  borderRadius: "4px",
 };
+
+// Strict tabular numerals and unslashed zero formatting
+const NUM_STYLE: React.CSSProperties = {
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+// Clean monospace for accession and MRNs with unslashed zero
+const MRN_STYLE: React.CSSProperties = {
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+function formatDemographics(p?: Row): string {
+  if (!p) return "";
+  const s = p.sex ? (p.sex.trim().toUpperCase().startsWith("M") ? "M" : "F") : "—";
+  let age = 55;
+  if (p.dob) {
+    const yr = parseInt(p.dob.slice(0, 4));
+    if (!isNaN(yr) && yr > 1900) {
+      age = new Date().getFullYear() - yr;
+    }
+  } else if (p.age) {
+    age = p.age;
+  }
+  return `${s}, ${age} y`;
+}
 
 function formatLabDate(raw?: string): string {
   if (!raw) return "--";
@@ -274,7 +303,7 @@ export function LabsGlobalWorkspace({
 
   if (viewMode !== "list") {
     return (
-      <div className="max-w-[1380px] mx-auto bg-white border border-slate-200 rounded-lg p-5">
+      <div className="max-w-[1380px] mx-auto bg-white border border-slate-200 rounded-[6px] p-5">
         {viewMode === "add_order" && (
           <SimpleLabOrderBuilder
             patientId={patientId}
@@ -390,33 +419,52 @@ export function LabsGlobalWorkspace({
   }
 
   return (
-    <div className="max-w-[1380px] mx-auto bg-white border border-slate-200 rounded-lg">
+    <div className="max-w-[1380px] mx-auto bg-white border border-slate-200 rounded-[6px]">
       {/* HEADER */}
-      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-5">
-          <h1 className="text-[16px] font-semibold text-slate-900">{isGlobalMode ? "Labs" : "Lab Records"}</h1>
-          <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-md">
+      <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-[21px] font-semibold text-slate-900 tracking-normal leading-tight">
+            {isGlobalMode ? "Laboratory & diagnostic orders" : "Laboratory records"}
+          </h1>
+
+          <div
+            role="tablist"
+            aria-label="Laboratory view selection"
+            className="inline-flex items-center gap-1 bg-slate-100/90 p-0.5 rounded-[4px] border border-slate-200/60"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "results"}
               onClick={() => setActiveTab("results")}
-              className={`px-3 py-1 rounded text-[12.5px] cursor-pointer transition-colors ${
+              style={{ borderRadius: "4px" }}
+              className={`h-7 px-3 text-[12px] font-medium transition-colors cursor-pointer ${
                 activeTab === "results"
-                  ? "bg-white text-slate-900 font-semibold shadow-2xs"
+                  ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Lab Results ({resultCounts.unsigned} unsigned)
+              <span>Lab results</span>
+              <span style={NUM_STYLE} className="ml-1 text-[11px] text-slate-500">
+                ({resultCounts.unsigned} unsigned)
+              </span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "orders"}
               onClick={() => setActiveTab("orders")}
-              className={`px-3 py-1 rounded text-[12.5px] cursor-pointer transition-colors ${
+              style={{ borderRadius: "4px" }}
+              className={`h-7 px-3 text-[12px] font-medium transition-colors cursor-pointer ${
                 activeTab === "orders"
-                  ? "bg-white text-slate-900 font-semibold shadow-2xs"
+                  ? "bg-white text-slate-900 font-semibold shadow-2xs border border-slate-200/80"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Lab Orders ({pendingOrderCount} pending)
+              <span>Lab orders</span>
+              <span style={NUM_STYLE} className="ml-1 text-[11px] text-slate-500">
+                ({pendingOrderCount} pending)
+              </span>
             </button>
           </div>
         </div>
@@ -425,45 +473,51 @@ export function LabsGlobalWorkspace({
           <button
             type="button"
             onClick={() => setViewMode("add_order")}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[12.5px] font-medium cursor-pointer"
+            style={{ borderRadius: "4px" }}
+            className="inline-flex items-center gap-1.5 h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[12px] font-medium transition-colors cursor-pointer"
           >
-            <Plus size={14} />
-            <span>Lab Order</span>
+            <Plus size={13} className="text-slate-500" />
+            <span>Lab order</span>
           </button>
           <button
             type="button"
             onClick={() => setViewMode("add_lab_result")}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
+            style={{ borderRadius: "4px" }}
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold transition-colors cursor-pointer"
           >
-            <Plus size={14} />
-            <span>Enter Result</span>
+            <Plus size={13} />
+            <span>Enter result</span>
           </button>
         </div>
       </div>
 
-      {/* FILTER BAR */}
-      <div className="px-5 py-2.5 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      {/* FILTER TOOLBAR */}
+      <div className="px-5 py-2 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {activeTab === "results"
             ? (
                 [
-                  { id: "unsigned", label: `Unsigned (${resultCounts.unsigned})` },
-                  { id: "abnormal", label: `Abnormal (${resultCounts.abnormal})` },
-                  { id: "reviewed", label: `Reviewed (${resultCounts.reviewed})` },
-                  { id: "all", label: `All (${resultCounts.all})` },
+                  { id: "unsigned", label: "Unsigned", count: resultCounts.unsigned },
+                  { id: "abnormal", label: "Abnormal", count: resultCounts.abnormal },
+                  { id: "reviewed", label: "Reviewed", count: resultCounts.reviewed },
+                  { id: "all", label: "All results", count: resultCounts.all },
                 ] as const
               ).map((chip) => (
                 <button
                   key={chip.id}
                   type="button"
                   onClick={() => setResultFilter(chip.id)}
-                  className={`px-2.5 py-1 rounded-md text-[12px] cursor-pointer transition-colors ${
+                  style={{ borderRadius: "4px" }}
+                  className={`h-7 px-2.5 text-[11.5px] transition-colors cursor-pointer ${
                     resultFilter === chip.id
-                      ? "bg-[#EFF8F7] text-[#0B6E75] font-semibold border border-[#0B6E75]/30"
+                      ? "bg-white text-[#0B6E75] font-semibold border border-[#0B6E75]/40 shadow-2xs"
                       : "text-slate-600 hover:bg-slate-100 border border-transparent"
                   }`}
                 >
-                  {chip.label}
+                  <span>{chip.label}</span>
+                  <span style={NUM_STYLE} className="ml-1 text-[11px] opacity-75">
+                    ({chip.count})
+                  </span>
                 </button>
               ))
             : (
@@ -472,16 +526,17 @@ export function LabsGlobalWorkspace({
                   { id: "pending", label: "Pending" },
                   { id: "partial", label: "Partial" },
                   { id: "completed", label: "Completed" },
-                  { id: "all", label: "All" },
+                  { id: "all", label: "All orders" },
                 ] as const
               ).map((chip) => (
                 <button
                   key={chip.id}
                   type="button"
                   onClick={() => setOrderFilter(chip.id)}
-                  className={`px-2.5 py-1 rounded-md text-[12px] cursor-pointer transition-colors ${
+                  style={{ borderRadius: "4px" }}
+                  className={`h-7 px-2.5 text-[11.5px] transition-colors cursor-pointer ${
                     orderFilter === chip.id
-                      ? "bg-[#EFF8F7] text-[#0B6E75] font-semibold border border-[#0B6E75]/30"
+                      ? "bg-white text-[#0B6E75] font-semibold border border-[#0B6E75]/40 shadow-2xs"
                       : "text-slate-600 hover:bg-slate-100 border border-transparent"
                   }`}
                 >
@@ -498,10 +553,11 @@ export function LabsGlobalWorkspace({
             />
             <input
               type="text"
-              placeholder={isGlobalMode ? "Search patient, MRN, or test..." : "Search test, panel, or ref #..."}
+              placeholder={isGlobalMode ? "Search patient, MRN, or test…" : "Search test, panel, or ref #…"}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 rounded-md border border-slate-200 bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#0B6E75]"
+              style={{ ...NUM_STYLE, borderRadius: "4px" }}
+              className="w-full h-8 pl-8 pr-3 border border-slate-200 bg-white text-[12px] text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
             />
           </div>
 
@@ -510,7 +566,7 @@ export function LabsGlobalWorkspace({
             value={providerFilter}
             onChange={(e) => setProviderFilter(e.target.value)}
             style={{ ...COMPACT_SELECT_STYLE, minWidth: 150 }}
-            className="rounded-md border border-slate-200 bg-white text-slate-700"
+            className="border border-slate-200 bg-white text-slate-700 text-[12px]"
           >
             <option value="all">All Clinicians</option>
             {staff
@@ -526,21 +582,21 @@ export function LabsGlobalWorkspace({
 
       {/* RESULTS TABLE */}
       {activeTab === "results" && (
-        <div className="overflow-visible">
-          <table className="w-full text-left border-collapse text-[13px]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[12.5px]">
             <thead>
-              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
-                {isGlobalMode && <th className="py-2.5 px-5">Patient</th>}
-                <th className={`py-2.5 ${isGlobalMode ? "px-4" : "px-5"}`}>Panel &amp; Flagged Values</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">Date</th>
-                <th className="py-2.5 px-4">Interpretation</th>
-                <th className="py-2.5 px-5 text-right">Actions</th>
+              <tr className="border-b border-slate-200 text-[12px] font-medium text-slate-500 bg-slate-50/50">
+                {isGlobalMode && <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Patient</th>}
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Panel &amp; flagged values</th>
+                <th className="py-2.5 px-3 font-medium normal-case tracking-normal whitespace-nowrap">Specimen date</th>
+                <th className="py-2.5 px-3 font-medium normal-case tracking-normal">Interpretation</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredResults.length === 0 ? (
                 <tr>
-                  <td colSpan={isGlobalMode ? 5 : 4} className="py-12 text-center text-slate-400 text-[13px]">
+                  <td colSpan={isGlobalMode ? 5 : 4} className="py-12 text-center text-slate-400 text-[12.5px]">
                     No lab results match the current filter.
                   </td>
                 </tr>
@@ -559,63 +615,75 @@ export function LabsGlobalWorkspace({
                       className="hover:bg-slate-50/80 transition-colors cursor-pointer"
                     >
                       {isGlobalMode && (
-                        <td className="py-3 px-5 align-top">
+                        <td className="py-2.5 px-4 align-top">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               navigate(`/patients/${pat.id}`);
                             }}
-                            className="font-medium text-slate-900 hover:text-[#0B6E75] hover:underline text-left cursor-pointer"
+                            className="font-semibold text-slate-900 hover:text-[#0B6E75] text-left cursor-pointer"
                           >
                             {pat.name}
                           </button>
-                          <div className="text-[11.5px] text-slate-500 tabular-nums mt-0.5">
+                          <div className="text-[11.5px] text-slate-500 mt-0.5">
+                            {formatDemographics(pat.obj)}
+                          </div>
+                          <div style={MRN_STYLE} className="text-[11px] text-slate-500 mt-0.5">
                             {pat.mrn}
                           </div>
                         </td>
                       )}
 
-                      <td className={`py-3 ${isGlobalMode ? "px-4" : "px-5"} align-top`}>
-                        <div className="font-medium text-slate-800">
+                      <td className="py-2.5 px-4 align-top">
+                        <div className="font-semibold text-slate-900">
                           {getOrderLabName(order)}
                         </div>
-                        <div className="text-[12px] text-slate-500 mt-0.5">
+                        <div className="text-[11.5px] text-slate-500 mt-0.5">
                           {testList.slice(0, 2).join(", ")}
                           {testList.length > 2 ? ` +${testList.length - 2} more` : ""}
                         </div>
                         {abnormalVals.length > 0 && (
-                          <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11.5px] text-rose-700 font-medium">
-                            {abnormalVals.slice(0, 3).map((v, idx) => (
-                              <span key={idx}>
-                                {v.parameter}: {v.value}
-                                {v.unit ? ` ${v.unit}` : ""} ({v.interpretation})
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            {abnormalVals.map((v, idx) => (
+                              <span
+                                key={idx}
+                                style={{ ...NUM_STYLE, borderRadius: "4px" }}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap"
+                              >
+                                <span className="font-semibold">{v.parameter}:</span>
+                                <span>{v.value} {v.unit || ""}</span>
+                                <span className="text-rose-600 text-[10.5px]">
+                                  ({v.interpretation})
+                                </span>
                               </span>
                             ))}
-                            {abnormalVals.length > 3 && (
-                              <span className="text-rose-500">+{abnormalVals.length - 3} more</span>
-                            )}
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top text-slate-600 whitespace-nowrap tabular-nums">
+                      <td style={NUM_STYLE} className="py-2.5 px-3 align-top text-slate-600 whitespace-nowrap text-[12px]">
                         {dateLabel}
                       </td>
 
-                      <td className="py-3 px-4 align-top whitespace-nowrap">
-                        <div className="flex items-center gap-2">
+                      <td className="py-2.5 px-3 align-top whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
                           <span
-                            className={`text-[12px] font-semibold ${
-                              abnormalVals.length > 0 ? "text-rose-600" : "text-slate-700"
+                            style={{ borderRadius: "4px" }}
+                            className={`inline-block px-2 py-0.5 text-[11px] font-semibold border ${
+                              abnormalVals.length > 0
+                                ? "bg-rose-50 text-rose-800 border-rose-200"
+                                : "bg-slate-50 text-slate-700 border-slate-200"
                             }`}
                           >
                             {abnormalVals.length > 0 ? "Abnormal" : "Normal"}
                           </span>
-                          <span className="text-slate-300">·</span>
                           <span
-                            className={`text-[11.5px] ${
-                              isSigned ? "text-emerald-700 font-medium" : "text-amber-700"
+                            style={{ borderRadius: "4px" }}
+                            className={`inline-block px-2 py-0.5 text-[11px] font-semibold border ${
+                              isSigned
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                : "bg-amber-50 text-amber-800 border-amber-200"
                             }`}
                           >
                             {isSigned ? "Reviewed" : "Unsigned"}
@@ -624,18 +692,27 @@ export function LabsGlobalWorkspace({
                       </td>
 
                       <td
-                        className="py-3 px-5 align-top text-right whitespace-nowrap"
+                        className="py-2.5 px-4 align-top text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex items-center gap-2 labs-menu-wrap relative">
+                        <div className="inline-flex items-center gap-1.5 labs-menu-wrap relative">
+                          <button
+                            type="button"
+                            onClick={() => setDrawerOrder(order)}
+                            style={{ borderRadius: "4px" }}
+                            className="h-6 px-2 text-[11.5px] font-medium border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                          >
+                            Open report
+                          </button>
                           {!isSigned && (
                             <button
                               type="button"
                               disabled={busyReviewId === order.id}
                               onClick={() => handleReviewOrder(order)}
-                              className="text-[12px] font-semibold text-[#0B6E75] hover:underline cursor-pointer disabled:opacity-50"
+                              style={{ borderRadius: "4px" }}
+                              className="h-6 px-2 text-[11.5px] font-medium border border-[#0B6E75]/30 text-[#0B6E75] bg-teal-50/50 hover:bg-teal-50 transition-colors cursor-pointer disabled:opacity-50"
                             >
-                              {busyReviewId === order.id ? "Signing..." : "Review"}
+                              {busyReviewId === order.id ? "Signing..." : "Sign"}
                             </button>
                           )}
                           <button
@@ -644,15 +721,16 @@ export function LabsGlobalWorkspace({
                               setOpenMenuId(openMenuId === order.id ? null : order.id)
                             }
                             aria-label="More result actions"
-                            className="p-1 rounded hover:bg-slate-100 text-slate-500 cursor-pointer"
+                            style={{ borderRadius: "4px" }}
+                            className="p-1 hover:bg-slate-100 text-slate-500 cursor-pointer"
                           >
-                            <MoreHorizontal size={16} />
+                            <MoreHorizontal size={15} />
                           </button>
 
                           {openMenuId === order.id && (
                             <div
-                              style={{ display: "flex", flexDirection: "column", whiteSpace: "normal", minWidth: 176 }}
-                              className="absolute right-0 top-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg z-50 py-1 text-left text-[12.5px]"
+                              style={{ display: "flex", flexDirection: "column", whiteSpace: "normal", minWidth: 160, borderRadius: "6px" }}
+                              className="absolute right-0 top-full mt-1 bg-white border border-slate-200 shadow-md z-50 py-1 text-left text-[12px]"
                             >
                               <button
                                 type="button"
@@ -715,21 +793,21 @@ export function LabsGlobalWorkspace({
 
       {/* ORDERS TABLE */}
       {activeTab === "orders" && (
-        <div className="overflow-visible">
-          <table className="w-full text-left border-collapse text-[13px]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[12.5px]">
             <thead>
-              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
-                {isGlobalMode && <th className="py-2.5 px-5">Patient</th>}
-                <th className={`py-2.5 ${isGlobalMode ? "px-4" : "px-5"}`}>Ordered Tests</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">Ordered By &amp; Date</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-5 text-right">Actions</th>
+              <tr className="border-b border-slate-200 text-[12px] font-medium text-slate-500 bg-slate-50/50">
+                {isGlobalMode && <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Patient</th>}
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal">Ordered tests &amp; panel</th>
+                <th className="py-2.5 px-3 font-medium normal-case tracking-normal whitespace-nowrap">Prescribing clinician &amp; accession</th>
+                <th className="py-2.5 px-3 font-medium normal-case tracking-normal">Status</th>
+                <th className="py-2.5 px-4 font-medium normal-case tracking-normal text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={isGlobalMode ? 5 : 4} className="py-12 text-center text-slate-400 text-[13px]">
+                  <td colSpan={isGlobalMode ? 5 : 4} className="py-12 text-center text-slate-400 text-[12.5px]">
                     No lab orders match the current filter.
                   </td>
                 </tr>
@@ -740,39 +818,39 @@ export function LabsGlobalWorkspace({
                   const expanded = !!expandedRows[order.id];
                   const visibleTests = expanded ? testList : testList.slice(0, 2);
                   const st = (order.status || "Pending").toLowerCase();
-                  const statusTone =
-                    st === "completed" || st === "resulted"
-                      ? "text-emerald-700"
-                      : st === "partial"
-                      ? "text-[#0B6E75]"
-                      : st === "reviewed"
-                      ? "text-blue-700"
-                      : "text-amber-700";
+                  const isDoneOrder = ["completed", "resulted", "reviewed", "signed"].includes(st);
+                  const isSignedOrder = ["reviewed", "signed"].includes(st);
 
                   return (
                     <tr key={order.id} className="hover:bg-slate-50/70 transition-colors">
                       {isGlobalMode && (
-                        <td className="py-3 px-5 align-top">
+                        <td className="py-2.5 px-4 align-top">
                           <button
                             type="button"
                             onClick={() => navigate(`/patients/${pat.id}`)}
-                            className="font-medium text-slate-900 hover:text-[#0B6E75] hover:underline text-left cursor-pointer"
+                            className="font-semibold text-slate-900 hover:text-[#0B6E75] text-left cursor-pointer"
                           >
                             {pat.name}
                           </button>
-                          <div className="text-[11.5px] text-slate-500 tabular-nums mt-0.5">
+                          <div className="text-[11.5px] text-slate-500 mt-0.5">
+                            {formatDemographics(pat.obj)}
+                          </div>
+                          <div style={MRN_STYLE} className="text-[11px] text-slate-500 mt-0.5">
                             {pat.mrn}
                           </div>
                         </td>
                       )}
 
-                      <td className={`py-3 ${isGlobalMode ? "px-4" : "px-5"} align-top`}>
-                        <div className="space-y-0.5 text-slate-800">
+                      <td className="py-2.5 px-4 align-top">
+                        <div className="font-semibold text-slate-900">
+                          {getOrderLabName(order)}
+                        </div>
+                        <div className="space-y-0.5 text-slate-700 mt-1">
                           {visibleTests.map((t, idx) => (
-                            <div key={idx} className="flex items-center gap-1.5">
+                            <div key={idx} className="flex items-center gap-1.5 text-[12px]">
                               <span>{t}</span>
                               {(order.values || []).length > 0 && (
-                                <Check size={12} className="text-emerald-600" />
+                                <Check size={11} className="text-emerald-600" />
                               )}
                             </div>
                           ))}
@@ -783,65 +861,73 @@ export function LabsGlobalWorkspace({
                             onClick={() =>
                               setExpandedRows((p) => ({ ...p, [order.id]: !p[order.id] }))
                             }
-                            className="text-[11.5px] text-[#0B6E75] hover:underline mt-0.5 cursor-pointer"
+                            className="text-[11.5px] text-[#0B6E75] hover:underline mt-0.5 cursor-pointer font-medium"
                           >
-                            {expanded ? "Show less" : `+${testList.length - 2} more`}
+                            {expanded ? "Show less" : `+${testList.length - 2} more tests`}
                           </button>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top">
-                        <div className="text-slate-800">{resolveClinician(order.author_id)}</div>
-                        <div className="text-[11.5px] text-slate-500 tabular-nums mt-0.5">
-                          {formatLabDate(order.ordered_date || order.created_at)} ·{" "}
-                          <span className="font-mono">
-                            #{order.lab_ref || `00020${order.id.slice(0, 3)}`}
-                          </span>
+                      <td className="py-2.5 px-3 align-top">
+                        <div className="text-slate-800 font-medium">{resolveClinician(order.author_id)}</div>
+                        <div style={NUM_STYLE} className="text-[11.5px] text-slate-500 mt-0.5">
+                          {formatLabDate(order.ordered_date || order.created_at)}
+                        </div>
+                        <div style={MRN_STYLE} className="text-[11px] text-slate-500 mt-0.5">
+                          Ref #{order.lab_ref || `00020${order.id.slice(0, 3)}`}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 align-top whitespace-nowrap">
-                        <span className={`text-[12px] font-semibold capitalize ${statusTone}`}>
+                      <td className="py-2.5 px-3 align-top whitespace-nowrap">
+                        <span
+                          style={{ borderRadius: "4px" }}
+                          className={`inline-block px-2 py-0.5 text-[11px] font-semibold border ${
+                            st === "completed" || st === "resulted"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : st === "partial"
+                              ? "bg-teal-50 text-teal-800 border-teal-200"
+                              : "bg-amber-50 text-amber-800 border-amber-200"
+                          }`}
+                        >
                           {order.status || "Pending"}
                         </span>
                       </td>
 
-                      <td className="py-3 px-5 align-top text-right whitespace-nowrap">
-                        {(() => {
-                          const isDoneOrder = ["completed", "resulted", "reviewed", "signed"].includes(st);
-                          const isSignedOrder = ["reviewed", "signed"].includes(st);
-                          return (
-                            <div className="inline-flex items-center gap-2.5 labs-menu-wrap relative">
-                              {isDoneOrder ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setDrawerOrder(order)}
-                                  className="text-[12px] font-semibold text-[#0B6E75] hover:underline cursor-pointer"
-                                >
-                                  View Report
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedOrder(order);
-                                    setViewMode("import_result");
-                                  }}
-                                  className="text-[12px] font-semibold text-[#0B6E75] hover:underline cursor-pointer"
-                                >
-                                  {st === "partial" ? "Continue Entry" : "Enter Results"}
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOpenMenuId(openMenuId === order.id ? null : order.id)
-                                }
-                                aria-label="More order actions"
-                                className="p-1 rounded hover:bg-slate-100 text-slate-500 cursor-pointer"
-                              >
-                                <MoreHorizontal size={16} />
-                              </button>
+                      <td className="py-2.5 px-4 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 labs-menu-wrap relative">
+                          {isDoneOrder ? (
+                            <button
+                              type="button"
+                              onClick={() => setDrawerOrder(order)}
+                              style={{ borderRadius: "4px" }}
+                              className="h-6 px-2 text-[11.5px] font-medium border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                              View report
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedOrder(order);
+                                setViewMode("import_result");
+                              }}
+                              style={{ borderRadius: "4px" }}
+                              className="h-6 px-2 text-[11.5px] font-medium border border-[#0B6E75]/30 text-[#0B6E75] bg-teal-50/50 hover:bg-teal-50 transition-colors cursor-pointer"
+                            >
+                              {st === "partial" ? "Continue entry" : "Enter results"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenMenuId(openMenuId === order.id ? null : order.id)
+                            }
+                            aria-label="More order actions"
+                            style={{ borderRadius: "4px" }}
+                            className="p-1 hover:bg-slate-100 text-slate-500 cursor-pointer"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
 
                               {openMenuId === order.id && (
                                 <div
@@ -977,10 +1063,8 @@ export function LabsGlobalWorkspace({
                                 </div>
                               )}
                             </div>
-                          );
-                        })()}
-                      </td>
-                    </tr>
+                        </td>
+                      </tr>
                   );
                 })
               )}
@@ -1011,29 +1095,39 @@ export function LabsGlobalWorkspace({
                   <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <h2 className="text-[15.5px] font-semibold text-slate-900">
+                        <h2 className="text-[15px] font-semibold text-slate-900">
                           {getOrderLabName(drawerOrder)}
                         </h2>
                         <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          style={{ borderRadius: "4px" }}
+                          className={`text-[11px] font-semibold px-2 py-0.5 border ${
                             isSigned
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-amber-50 text-amber-700"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-amber-50 text-amber-800 border-amber-200"
                           }`}
                         >
-                          {isSigned ? "Reviewed" : "Unsigned"}
+                          {isSigned ? "Reviewed" : "Unsigned draft"}
                         </span>
                       </div>
-                      <div className="text-[12.5px] text-slate-500 mt-1 tabular-nums">
-                        {pat.name} · {pat.mrn} ·{" "}
-                        {formatLabDate(drawerOrder.ordered_date || drawerOrder.created_at)} · Ref #
-                        {drawerOrder.lab_ref || `00020${drawerOrder.id.slice(0, 3)}`}
+                      <div className="text-[12px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-medium text-slate-800">{pat.name}</span>
+                        <span>·</span>
+                        <span>{formatDemographics(pat.obj)}</span>
+                        <span>·</span>
+                        <span style={MRN_STYLE}>{pat.mrn}</span>
+                        <span>·</span>
+                        <span style={NUM_STYLE}>{formatLabDate(drawerOrder.ordered_date || drawerOrder.created_at)}</span>
+                        <span>·</span>
+                        <span style={MRN_STYLE}>
+                          Ref #{drawerOrder.lab_ref || `00020${drawerOrder.id.slice(0, 3)}`}
+                        </span>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setDrawerOrder(null)}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      style={{ borderRadius: "4px" }}
+                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -1042,17 +1136,17 @@ export function LabsGlobalWorkspace({
                   <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
                     <table className="w-full text-left border-collapse text-[12.5px]">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
-                          <th className="py-2 pr-3">Parameter</th>
-                          <th className="py-2 px-2">Result</th>
-                          <th className="py-2 px-2">Reference</th>
-                          <th className="py-2 pl-2 text-right">Flag</th>
+                        <tr className="border-b border-slate-200 text-[11.5px] font-medium text-slate-500 bg-slate-50/50">
+                          <th className="py-2 pr-3 font-medium normal-case tracking-normal">Parameter</th>
+                          <th className="py-2 px-2 font-medium normal-case tracking-normal">Result</th>
+                          <th className="py-2 px-2 font-medium normal-case tracking-normal">Reference range</th>
+                          <th className="py-2 pl-2 font-medium normal-case tracking-normal text-right">Flag</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {values.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="py-10 text-center text-slate-400">
+                            <td colSpan={4} className="py-10 text-center text-slate-400 text-[12.5px]">
                               No structured parameters entered yet.
                             </td>
                           </tr>
@@ -1062,26 +1156,32 @@ export function LabsGlobalWorkspace({
                               (v.interpretation || "").toLowerCase()
                             );
                             return (
-                              <tr key={idx} className={abn ? "bg-rose-50/40" : ""}>
+                              <tr key={idx} className={abn ? "bg-rose-50/40" : "hover:bg-slate-50/60"}>
                                 <td className="py-2.5 pr-3 font-medium text-slate-800">
                                   {v.parameter || v.test_name}
                                 </td>
                                 <td
-                                  className={`py-2.5 px-2 tabular-nums ${
+                                  style={NUM_STYLE}
+                                  className={`py-2.5 px-2 font-medium ${
                                     abn ? "text-rose-700 font-semibold" : "text-slate-900"
                                   }`}
                                 >
                                   {v.value} {v.unit || ""}
                                 </td>
-                                <td className="py-2.5 px-2 text-slate-500 tabular-nums">
+                                <td style={NUM_STYLE} className="py-2.5 px-2 text-slate-500">
                                   {v.reference_range || "--"}
                                 </td>
-                                <td
-                                  className={`py-2.5 pl-2 text-right font-semibold ${
-                                    abn ? "text-rose-600" : "text-slate-500 font-normal"
-                                  }`}
-                                >
-                                  {v.interpretation || "Normal"}
+                                <td className="py-2.5 pl-2 text-right">
+                                  <span
+                                    style={{ borderRadius: "4px" }}
+                                    className={`inline-block px-1.5 py-0.5 text-[11px] font-semibold border ${
+                                      abn
+                                        ? "bg-rose-50 text-rose-800 border-rose-200"
+                                        : "bg-slate-50 text-slate-600 border-slate-200"
+                                    }`}
+                                  >
+                                    {v.interpretation || "Normal"}
+                                  </span>
                                 </td>
                               </tr>
                             );
@@ -1091,7 +1191,7 @@ export function LabsGlobalWorkspace({
                     </table>
                   </div>
 
-                  <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -1100,10 +1200,11 @@ export function LabsGlobalWorkspace({
                           setViewMode("edit_lab_result");
                           setDrawerOrder(null);
                         }}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+                        style={{ borderRadius: "4px" }}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium transition-colors cursor-pointer"
                       >
-                        <FileText size={13} />
-                        <span>Edit Values</span>
+                        <FileText size={13} className="text-slate-500" />
+                        <span>Edit values</span>
                       </button>
                       <button
                         type="button"
@@ -1111,18 +1212,20 @@ export function LabsGlobalWorkspace({
                           setPlotOrder(drawerOrder);
                           setDrawerOrder(null);
                         }}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+                        style={{ borderRadius: "4px" }}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium transition-colors cursor-pointer"
                       >
-                        <TrendingUp size={13} />
+                        <TrendingUp size={13} className="text-slate-500" />
                         <span>Trend</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => exportOrderAsPdf(drawerOrder, pat.obj, staff)}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+                        style={{ borderRadius: "4px" }}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium transition-colors cursor-pointer"
                       >
-                        <Download size={13} />
-                        <span>PDF</span>
+                        <Download size={13} className="text-slate-500" />
+                        <span>Export PDF</span>
                       </button>
                     </div>
 
@@ -1131,9 +1234,10 @@ export function LabsGlobalWorkspace({
                         type="button"
                         disabled={busyReviewId === drawerOrder.id}
                         onClick={() => handleReviewOrder(drawerOrder)}
-                        className="h-8 px-4 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+                        style={{ borderRadius: "4px" }}
+                        className="h-8 px-4 bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {busyReviewId === drawerOrder.id ? "Signing..." : "Approve & Sign"}
+                        {busyReviewId === drawerOrder.id ? "Signing..." : "Approve & sign"}
                       </button>
                     )}
                   </div>
@@ -1148,44 +1252,47 @@ export function LabsGlobalWorkspace({
       {/* SPECIMEN DETAILS MODAL */}
       {specimenOrder && createPortal(
         <div className="fixed inset-0 z-[1200] bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-white rounded-[6px] border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-[15px] font-semibold text-slate-900">Specimen Details</h3>
               <button
                 type="button"
                 onClick={() => setSpecimenOrder(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 text-[12.5px]">
               <div>
-                <label className="text-[11.5px] text-slate-500 block mb-1">Date</label>
+                <label className="text-[11.5px] font-medium text-slate-500 block mb-1">Collection date</label>
                 <input
                   type="date"
                   value={specimenData.date}
                   onChange={(e) => setSpecimenData({ ...specimenData, date: e.target.value })}
-                  className="w-full h-8 px-2 rounded-md border border-slate-200"
+                  style={{ ...NUM_STYLE, borderRadius: "4px" }}
+                  className="w-full h-8 px-2 border border-slate-200 text-[12px]"
                 />
               </div>
               <div>
-                <label className="text-[11.5px] text-slate-500 block mb-1">Time</label>
+                <label className="text-[11.5px] font-medium text-slate-500 block mb-1">Collection time</label>
                 <input
                   type="time"
                   value={specimenData.time}
                   onChange={(e) => setSpecimenData({ ...specimenData, time: e.target.value })}
-                  className="w-full h-8 px-2 rounded-md border border-slate-200"
+                  style={{ ...NUM_STYLE, borderRadius: "4px" }}
+                  className="w-full h-8 px-2 border border-slate-200 text-[12px]"
                 />
               </div>
             </div>
             <div className="text-[12.5px]">
-              <label className="text-[11.5px] text-slate-500 block mb-1">Specimen Type</label>
+              <label className="text-[11.5px] font-medium text-slate-500 block mb-1">Specimen type</label>
               <select
                 style={COMPACT_SELECT_STYLE}
                 value={specimenData.type}
                 onChange={(e) => setSpecimenData({ ...specimenData, type: e.target.value })}
-                className="w-full rounded-md border border-slate-200 bg-white"
+                className="w-full border border-slate-200 bg-white text-[12px]"
               >
                 <option value="Blood (Serum)">Blood (Serum)</option>
                 <option value="Blood (Whole EDTA)">Blood (Whole EDTA)</option>
@@ -1194,15 +1301,16 @@ export function LabsGlobalWorkspace({
               </select>
             </div>
             <div className="text-[12.5px]">
-              <label className="text-[11.5px] text-slate-500 block mb-1">Tube / Container</label>
+              <label className="text-[11.5px] font-medium text-slate-500 block mb-1">Tube / Container</label>
               <input
                 type="text"
                 value={specimenData.container}
                 onChange={(e) => setSpecimenData({ ...specimenData, container: e.target.value })}
-                className="w-full h-8 px-2.5 rounded-md border border-slate-200"
+                style={{ borderRadius: "4px" }}
+                className="w-full h-8 px-2.5 border border-slate-200 text-[12px]"
               />
             </div>
-            <label className="flex items-center gap-2 text-[12.5px] text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-[12px] text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 className="rounded text-[#0B6E75]"
@@ -1211,11 +1319,12 @@ export function LabsGlobalWorkspace({
               />
               <span>12-hour overnight fasting verified</span>
             </label>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setSpecimenOrder(null)}
-                className="h-8 px-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700 cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="h-8 px-3 border border-slate-200 text-[12px] text-slate-700 bg-white hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1225,9 +1334,10 @@ export function LabsGlobalWorkspace({
                   setSpecimenOrder(null);
                   notify("Specimen details saved.");
                 }}
-                className="h-8 px-3.5 rounded-md bg-[#0B6E75] text-white text-[12.5px] font-semibold cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="h-8 px-3.5 bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer"
               >
-                Save
+                Save details
               </button>
             </div>
           </div>
@@ -1238,30 +1348,32 @@ export function LabsGlobalWorkspace({
       {/* BARCODE LABEL MODAL */}
       {barcodeOrder && createPortal(
         <div className="fixed inset-0 z-[1200] bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-white rounded-[6px] border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-[15px] font-semibold text-slate-900">Specimen Label</h3>
               <button
                 type="button"
                 onClick={() => setBarcodeOrder(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="border border-dashed border-slate-300 rounded-md p-3.5 bg-slate-50 font-mono text-[12px] space-y-1">
+            <div className="border border-slate-300 rounded-[4px] p-3.5 bg-slate-50/70 font-mono text-[11.5px] space-y-1">
               <div className="font-bold text-slate-900">HEAL YOUR HEART CLINIC</div>
-              <div>REF: {barcodeOrder.lab_ref || `00020${barcodeOrder.id.slice(0, 3)}`}</div>
-              <div>TEST: {getOrderTests(barcodeOrder)[0] || barcodeOrder.name}</div>
-              <div className="pt-2 text-center tracking-[4px] font-bold">
+              <div style={MRN_STYLE}>REF: {barcodeOrder.lab_ref || `00020${barcodeOrder.id.slice(0, 3)}`}</div>
+              <div className="truncate">TEST: {getOrderTests(barcodeOrder)[0] || barcodeOrder.name}</div>
+              <div className="pt-2 text-center tracking-[4px] font-bold text-slate-800 text-[13px]">
                 |||| | ||||| || |||||| | |||
               </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-1 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setBarcodeOrder(null)}
-                className="h-8 px-3 rounded-md border border-slate-200 text-[12px] text-slate-700 cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="h-8 px-3 border border-slate-200 text-[12px] text-slate-700 bg-white hover:bg-slate-50 cursor-pointer"
               >
                 Close
               </button>
@@ -1271,10 +1383,11 @@ export function LabsGlobalWorkspace({
                   window.print();
                   setBarcodeOrder(null);
                 }}
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] text-white text-[12px] font-semibold cursor-pointer"
+                style={{ borderRadius: "4px" }}
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer"
               >
                 <Printer size={13} />
-                <span>Print Label</span>
+                <span>Print label</span>
               </button>
             </div>
           </div>

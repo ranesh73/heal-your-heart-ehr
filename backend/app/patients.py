@@ -1,6 +1,7 @@
 import io
 import csv
 import base64
+import secrets
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -286,8 +287,9 @@ def register(data:s.PatientInput,c=Depends(context)):
     # Auto-enable PHR invitation if selected and email provided
     invitation = (data.send_phr_invitation or '').strip().lower()
     if invitation in ('patient', 'representative') and row.email and row.email.strip():
-        six_digit_id = extract_6digit_patient_id(row.mrn or row.id)
-        hashed_pw = hash_password_bcrypt(six_digit_id)
+        # Generate high-entropy temporary credentials instead of sequential MRN
+        temp_secret = secrets.token_urlsafe(12)
+        hashed_pw = hash_password_bcrypt(temp_secret)
         existing_acc = c.db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == row.id))
         if not existing_acc:
             phr_acc = m.PatientPhrAccount(
@@ -526,3 +528,36 @@ def disable_patient_phr_access(identifier: str, c=Depends(context)):
         "enabled": False,
         "message": "PHR access has been revoked.",
     }
+
+
+@router.patch('/{identifier}/status')
+def set_patient_status(identifier: str, payload: dict, c=Depends(context)):
+    c.allow({'reception', 'admin', 'doctor'})
+    row = c.patient(identifier)
+    row.active = bool(payload.get('active', True))
+    row.version += 1
+    c.audit('set_patient_status', row, f"active={row.active}")
+    c.db.commit()
+    return patient_out(c.db, row)
+
+
+@router.delete('/{identifier}')
+def delete_patient_record(identifier: str, c=Depends(context)):
+    c.allow({'admin', 'doctor', 'reception'})
+    row = c.patient(identifier)
+    pid = row.id
+    try:
+        for model in (
+            m.PatientPhrSession,
+            m.PatientPhrAccount,
+            m.PatientFacility,
+            m.PatientEntry,
+        ):
+            if hasattr(model, 'patient_id'):
+                c.db.execute(delete(model).where(model.patient_id == pid))
+        c.db.delete(row)
+        c.db.commit()
+    except Exception as exc:
+        c.db.rollback()
+        raise HTTPException(409, f"Cannot delete patient with linked clinical records; mark inactive instead. ({type(exc).__name__})")
+    return {"status": "deleted", "id": pid}

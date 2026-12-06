@@ -92,8 +92,7 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
     return {
         'ok': True,
         'message': f'Verification code sent to registered contact for {user.name}',
-        'identifier': norm,
-        'dev_otp': otp_code
+        'identifier': norm
     }
 
 

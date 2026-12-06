@@ -17,6 +17,20 @@ const COMPACT_SELECT_STYLE: React.CSSProperties = {
   padding: "4px 10px",
   fontSize: 12.5,
   lineHeight: "1.3",
+  borderRadius: "4px",
+};
+
+// Strict tabular numerals and unslashed zero formatting
+const NUM_STYLE: React.CSSProperties = {
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+// Clean monospace for accession and MRNs with unslashed zero
+const MRN_STYLE: React.CSSProperties = {
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
 };
 
 function todayFormatted(): string {
@@ -1224,15 +1238,15 @@ export function SimpleLabResultEntry({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-[12.5px]">
+                <table className="w-full text-left border-collapse text-[12px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/40 text-[11px] font-semibold text-slate-500 uppercase">
-                      <th className="py-2 px-3 w-[24%]">Parameter</th>
-                      <th className="py-2 px-2 w-[14%]">Result</th>
-                      <th className="py-2 px-2 w-[11%]">Unit</th>
-                      <th className="py-2 px-2 w-[22%]">Reference Range</th>
-                      <th className="py-2 px-2 w-[13%]">Flag</th>
-                      <th className="py-2 px-2 w-[13%]">Comment</th>
+                    <tr className="border-b border-slate-200 bg-slate-50/50 text-[11.5px] font-medium text-slate-500">
+                      <th className="py-2 px-3 w-[24%] font-medium">Parameter</th>
+                      <th className="py-2 px-2 w-[14%] font-medium">Result value</th>
+                      <th className="py-2 px-2 w-[11%] font-medium">Unit</th>
+                      <th className="py-2 px-2 w-[22%] font-medium">Reference range</th>
+                      <th className="py-2 px-2 w-[13%] font-medium">Clinical flag</th>
+                      <th className="py-2 px-2 w-[13%] font-medium">Clinical notes</th>
                       <th className="py-2 px-2 w-[3%]"></th>
                     </tr>
                   </thead>
@@ -1248,7 +1262,7 @@ export function SimpleLabResultEntry({
                           : "--");
 
                       return (
-                        <tr key={idx} className={isAbn ? "bg-rose-50/30" : "bg-white"}>
+                        <tr key={idx} className={isAbn ? "bg-rose-50/20" : "bg-white hover:bg-slate-50/40"}>
                           <td className="py-2 px-3 align-top">
                             <input
                               type="text"
@@ -1260,7 +1274,8 @@ export function SimpleLabResultEntry({
                                   return { ...prev, [tName]: next };
                                 })
                               }
-                              className="w-full h-8 px-2 rounded border border-slate-200 text-[12.5px] font-medium text-slate-800"
+                              style={{ borderRadius: "4px" }}
+                              className="w-full h-8 px-2 border border-slate-200 text-[12px] font-medium text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
                             />
                           </td>
                           <td className="py-2 px-2 align-top">
@@ -1269,10 +1284,11 @@ export function SimpleLabResultEntry({
                               placeholder="Value"
                               value={item.result}
                               onChange={(e) => handleResultChange(tName, idx, e.target.value)}
-                              className={`w-full h-8 px-2 rounded border text-[12.5px] tabular-nums ${
+                              style={{ ...NUM_STYLE, borderRadius: "4px" }}
+                              className={`w-full h-8 px-2 border text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                                 isAbn
-                                  ? "border-rose-400 text-rose-700 font-semibold"
-                                  : "border-slate-200 text-slate-900"
+                                  ? "border-rose-400 bg-rose-50/30 text-rose-800 font-semibold focus-visible:ring-rose-500"
+                                  : "border-slate-200 text-slate-900 focus-visible:ring-[#0B6E75]"
                               }`}
                             />
                           </td>
@@ -1288,15 +1304,21 @@ export function SimpleLabResultEntry({
                                   return { ...prev, [tName]: next };
                                 })
                               }
-                              className="w-full h-8 px-2 rounded border border-slate-200 text-[12px] text-slate-600"
+                              style={{ borderRadius: "4px" }}
+                              className="w-full h-8 px-2 border border-slate-200 text-[11.5px] text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
                             />
                           </td>
-                          <td className="py-2.5 px-2 align-top text-[12px] text-slate-600 whitespace-normal break-words leading-snug">
-                            {refDisplay}
+                          <td className="py-2.5 px-2 align-top text-[11.5px] whitespace-normal break-words leading-snug">
+                            <span
+                              style={{ ...NUM_STYLE, borderRadius: "4px" }}
+                              className="inline-block px-2 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 font-mono text-[11px]"
+                            >
+                              {refDisplay}
+                            </span>
                           </td>
                           <td className="py-2 px-2 align-top">
                             <select
-                              style={COMPACT_SELECT_STYLE}
+                              style={{ ...COMPACT_SELECT_STYLE, borderRadius: "4px" }}
                               value={item.interpretation}
                               onChange={(e) =>
                                 setAnalyteState((prev) => {
@@ -1305,10 +1327,12 @@ export function SimpleLabResultEntry({
                                   return { ...prev, [tName]: next };
                                 })
                               }
-                              className={`w-full rounded border bg-white ${
+                              className={`w-full border text-[11.5px] font-semibold ${
                                 isAbn
-                                  ? "border-rose-300 text-rose-700 font-semibold"
-                                  : "border-slate-200 text-slate-700"
+                                  ? "border-rose-300 bg-rose-50 text-rose-800"
+                                  : item.interpretation === "Normal"
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                                  : "border-slate-200 bg-white text-slate-700"
                               }`}
                             >
                               <option value="-">-</option>
@@ -1321,7 +1345,7 @@ export function SimpleLabResultEntry({
                           <td className="py-2 px-2 align-top">
                             <input
                               type="text"
-                              placeholder="Note"
+                              placeholder="Clinical note"
                               value={item.comments}
                               onChange={(e) =>
                                 setAnalyteState((prev) => {
@@ -1330,7 +1354,8 @@ export function SimpleLabResultEntry({
                                   return { ...prev, [tName]: next };
                                 })
                               }
-                              className="w-full h-8 px-2 rounded border border-slate-200 text-[12px]"
+                              style={{ borderRadius: "4px" }}
+                              className="w-full h-8 px-2 border border-slate-200 text-[11.5px] text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
                             />
                           </td>
                           <td className="py-2.5 px-2 align-top text-center">
@@ -1344,6 +1369,7 @@ export function SimpleLabResultEntry({
                                 })
                               }
                               title="Remove parameter"
+                              style={{ borderRadius: "4px" }}
                               className="text-slate-400 hover:text-rose-600 cursor-pointer p-1"
                             >
                               <Trash2 size={13} />

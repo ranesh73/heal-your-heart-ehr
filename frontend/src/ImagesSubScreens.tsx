@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   AlertCircle,
   ArrowLeft,
   Check,
+  ChevronRight,
   Download,
   ExternalLink,
   FileText,
@@ -17,6 +19,17 @@ import {
 import { api, Row } from "./api";
 import { useApp } from "./context";
 import { CHARM_IMAGE_TYPES, DEFAULT_IMAGE_TESTS, SelectedImageTest } from "./charmImages";
+
+export const NUMERIC_STYLE: React.CSSProperties = {
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+export const MRN_STYLE: React.CSSProperties = {
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
 
 export const IMAGE_COMPACT_SELECT_STYLE: React.CSSProperties = {
   height: 32,
@@ -429,7 +442,7 @@ export function SimpleImageOrderBuilder({
           <button
             type="button"
             onClick={onCancel}
-            className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
+            className="h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
           >
             Cancel
           </button>
@@ -437,7 +450,7 @@ export function SimpleImageOrderBuilder({
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="h-8 px-4 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-50"
+            className="h-8 px-4 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving ? "Saving..." : isEdit ? "Update Order" : "Save Order"}
           </button>
@@ -1076,7 +1089,7 @@ export function SimpleImageResultEntry({
           <button
             type="button"
             onClick={onCancel}
-            className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
+            className="h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
           >
             Cancel
           </button>
@@ -1085,16 +1098,16 @@ export function SimpleImageResultEntry({
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer disabled:opacity-50"
+              className="h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer disabled:opacity-50"
             >
-              Save Partial
+              Save partial
             </button>
           )}
           <button
             type="button"
             disabled={saving}
             onClick={() => handleSave(true)}
-            className="h-8 px-4 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-50"
+            className="h-8 px-4 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving
               ? "Saving..."
@@ -1108,13 +1121,13 @@ export function SimpleImageResultEntry({
       </div>
 
       {isAlreadyReviewed && (
-        <div className="px-3.5 py-2.5 rounded-md border border-amber-200 bg-amber-50/70 text-[12.5px] text-amber-900">
+        <div className="px-3.5 py-2.5 rounded-[4px] border border-amber-200 bg-amber-50/70 text-[12px] text-amber-900">
           This imaging report has been signed. The primary Diagnostic Impression is locked to preserve clinical audit integrity — you may append an official Addendum or update patient instructions below.
         </div>
       )}
 
       {/* Context Header Box */}
-      <div className="bg-slate-50/70 border border-slate-200 rounded-md p-3.5 space-y-3">
+      <div className="bg-slate-50/70 border border-slate-200 rounded-[6px] p-3.5 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label className="text-[11.5px] font-medium text-slate-600 block mb-1">Patient</label>
@@ -1440,7 +1453,7 @@ export function SimpleImageViewer({
   const [noteToPatient, setNoteToPatient] = useState<string>(record.notes_lab_patient || "");
   const [internalNotes, setInternalNotes] = useState<string>(record.notes_intra_office || "");
   const [statusLabel, setStatusLabel] = useState<string>(
-    (record.status || "").toLowerCase() === "reviewed" ? "Reviewed" : "Unsigned"
+    (record.status || "").toLowerCase() === "reviewed" ? "Reviewed" : "Unsigned draft"
   );
   const [busy, setBusy] = useState<boolean>(false);
 
@@ -1539,7 +1552,7 @@ export function SimpleImageViewer({
         notes_intra_office: internalNotes,
       });
       setStatusLabel("Reviewed");
-      notify("Image report reviewed & signed.");
+      notify("Diagnostic imaging report reviewed and signed.");
       onReviewed();
     } catch (err: any) {
       notify(err?.message || "Failed to review report.");
@@ -1549,6 +1562,22 @@ export function SimpleImageViewer({
   }
 
   const abnormal = isImageAbnormal(record);
+  const modality = getImageModality(record);
+
+  // Extract cardiac measurements from report text
+  const textBody = `${record.result || ""} ${record.notes_intra_office || ""}`;
+  const efMatch = textBody.match(/\b(?:LVEF|EF)[\s:=]*([0-9]{2}(?:-[0-9]{2})?)\s*%/i);
+  const hrMatch = textBody.match(/\b(?:HR|Heart rate)[\s:=]*([0-9]{2,3})\s*(?:bpm)?/i);
+  const prMatch = textBody.match(/\bPR[\s:=]*([0-9]{2,3})\s*ms/i);
+  const qrsMatch = textBody.match(/\bQRS[\s:=]*([0-9]{2,3})\s*ms/i);
+  const qtcMatch = textBody.match(/\bQTc[\s:=]*([0-9]{2,3})\s*ms/i);
+  const metsMatch = textBody.match(/\b([0-9]+(?:\.[0-9]+)?)\s*METs/i);
+  const stenMatch = textBody.match(/\b(>[0-9]{2}%|[0-9]{2}%|[0-9]{2}-[0-9]{2}%)\s*(?:ICA\s*)?stenosis/i);
+
+  const isECG = modality.toUpperCase().includes("ECG") || modality.toUpperCase() === "EKG";
+  const isEcho = modality.toUpperCase().includes("ECHO");
+  const isDoppler = modality.toUpperCase().includes("DOPPLER");
+  const isTMT = modality.toUpperCase().includes("TMT") || modality.toUpperCase().includes("TREADMILL");
 
   return (
     <div className="space-y-3">
@@ -1558,14 +1587,18 @@ export function SimpleImageViewer({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-600 hover:text-[#0B6E75] cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 hover:text-[#0B6E75] cursor-pointer shrink-0"
           >
             <ArrowLeft size={14} />
-            <span>Back</span>
+            <span>Back to imaging</span>
           </button>
           <span className="text-slate-300">|</span>
           <span className="text-[13.5px] font-semibold text-slate-900 truncate">
-            {record.patient_name} ({record.patient_mrn}) — {record.name}
+            {record.patient_name}{" "}
+            <span style={MRN_STYLE} className="font-normal text-slate-500">
+              ({record.patient_mrn})
+            </span>{" "}
+            — {record.name}
           </span>
         </div>
 
@@ -1576,29 +1609,29 @@ export function SimpleImageViewer({
                 key={d.id || idx}
                 type="button"
                 onClick={() => setDocIndex(idx)}
-                className={`h-7 px-2.5 rounded text-[11.5px] font-semibold border cursor-pointer ${
+                className={`h-7 px-2.5 rounded-[4px] text-[11.5px] font-semibold border cursor-pointer ${
                   docIndex === idx
                     ? "bg-[#0B6E75] text-white border-[#0B6E75]"
                     : "bg-white text-slate-700 border-slate-200"
                 }`}
               >
-                File {idx + 1}
+                Scan {idx + 1}
               </button>
             ))}
 
           <button
             type="button"
             onClick={onEditResult}
-            className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+            className="h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
           >
-            Edit Result
+            Edit result
           </button>
 
           {fileStatus === "ready" && downloadUrl && (
             <a
               href={downloadUrl}
               download={docFilename}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium"
             >
               <Download size={13.5} />
               <span>Download</span>
@@ -1608,7 +1641,7 @@ export function SimpleImageViewer({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
           >
             <Printer size={13.5} />
             <span>Print</span>
@@ -1616,29 +1649,29 @@ export function SimpleImageViewer({
         </div>
       </div>
 
-      {/* 70 / 30 Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch min-h-[560px]">
-        {/* Left 70%: Document or Structured Report */}
-        <div className="lg:col-span-8 border border-slate-200 rounded-md overflow-hidden flex flex-col bg-white">
-          <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
-              <FileText size={15} className="text-[#0B6E75]" />
-              <span>{docTitle}</span>
+      {/* 70 / 30 Reading Room Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch min-h-[580px]">
+        {/* Left 70%: PACS Reading Room Viewport */}
+        <div className="lg:col-span-8 border border-slate-200 rounded-[6px] overflow-hidden flex flex-col bg-white">
+          <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-slate-100">
+            <div className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-200">
+              <Activity size={15} className="text-cyan-400" />
+              <span>Cardiology PACS Console · {docTitle}</span>
               {fileStatus === "missing" && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-medium">
-                  <AlertCircle size={12} /> Attachment offline — showing structured clinical report
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-slate-800 text-slate-300 text-[11px] font-medium">
+                  Attachment offline — displaying telemetry report
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-2">
               {fileStatus === "ready" && previewUrl && (
-                <div className="inline-flex bg-slate-200/70 p-0.5 rounded text-[11.5px]">
+                <div className="inline-flex bg-slate-800 p-0.5 rounded-[4px] text-[11.5px]">
                   <button
                     type="button"
                     onClick={() => setTab("file")}
-                    className={`px-2.5 py-0.5 rounded font-semibold cursor-pointer ${
-                      tab === "file" ? "bg-[#0B6E75] text-white" : "text-slate-600"
+                    className={`px-2.5 py-0.5 rounded-[3px] font-semibold cursor-pointer ${
+                      tab === "file" ? "bg-[#0B6E75] text-white" : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
                     Scan / PDF
@@ -1646,11 +1679,11 @@ export function SimpleImageViewer({
                   <button
                     type="button"
                     onClick={() => setTab("summary")}
-                    className={`px-2.5 py-0.5 rounded font-semibold cursor-pointer ${
-                      tab === "summary" ? "bg-[#0B6E75] text-white" : "text-slate-600"
+                    className={`px-2.5 py-0.5 rounded-[3px] font-semibold cursor-pointer ${
+                      tab === "summary" ? "bg-[#0B6E75] text-white" : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
-                    Clinical Report
+                    Telemetry report
                   </button>
                 </div>
               )}
@@ -1660,106 +1693,209 @@ export function SimpleImageViewer({
                   href={previewUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[12px] text-[#0B6E75] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11.5px] text-cyan-400 hover:underline"
                 >
-                  <ExternalLink size={12.5} />
-                  <span>New tab</span>
+                  <ExternalLink size={12} />
+                  <span>Popout</span>
                 </a>
               )}
             </div>
           </div>
 
-          <div className="flex-1 bg-slate-50/40 overflow-auto">
+          <div className="flex-1 bg-slate-950 overflow-auto">
             {tab === "file" && fileStatus === "ready" && previewUrl ? (
               isImageFile ? (
-                <div className="p-4 flex items-center justify-center min-h-[500px]">
+                <div className="p-6 flex items-center justify-center min-h-[520px] bg-slate-950">
                   <img
                     src={previewUrl}
                     alt={docTitle}
-                    className="max-w-full max-h-[620px] rounded border border-slate-200 shadow-sm object-contain bg-white"
+                    className="max-w-full max-h-[640px] rounded-[4px] border border-slate-800 shadow-md object-contain bg-black"
                   />
                 </div>
               ) : (
                 <iframe
                   src={previewUrl}
                   title={docTitle}
-                  className="w-full h-full min-h-[520px] border-0 bg-white"
+                  className="w-full h-full min-h-[540px] border-0 bg-slate-950"
                 />
               )
             ) : (
-              <div className="p-7 bg-white min-h-full space-y-5 text-slate-800">
-                <div className="pb-4 border-b border-slate-200 flex items-start justify-between gap-4">
+              /* Telemetry Review Reading Room */
+              <div className="p-6 bg-[#0B1120] min-h-full space-y-4 text-slate-100">
+                {/* Header Strip */}
+                <div className="pb-3 border-b border-slate-800 flex items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-[16px] font-bold text-slate-900">
-                      HEAL YOUR HEART — CARDIOLOGY DIAGNOSTIC REPORT
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
+                      Heal Your Heart · Cardiovascular Diagnostics &amp; Imaging
+                    </div>
+                    <h3 className="text-[17px] font-semibold text-white mt-0.5">
+                      {record.name}
                     </h3>
-                    <p className="text-[12px] text-slate-500 mt-0.5">
-                      Cardiovascular Diagnostics &amp; Non-Invasive Imaging
-                    </p>
                   </div>
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${
+                    className={`px-2.5 py-0.5 rounded-[4px] text-[11px] font-semibold border ${
                       statusLabel === "Reviewed"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
+                        ? "bg-emerald-950/80 text-emerald-300 border-emerald-700"
+                        : "bg-amber-950/80 text-amber-300 border-amber-700"
                     }`}
                   >
                     {statusLabel}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-[12.5px] pb-4 border-b border-slate-100">
+                {/* Patient Context Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-[4px] bg-slate-900/90 border border-slate-800 text-[12px]">
                   <div>
-                    <span className="text-slate-500">Patient: </span>
-                    <span className="font-semibold text-slate-900">{record.patient_name}</span>
+                    <span className="text-slate-400 text-[11px] block">Patient</span>
+                    <span className="font-semibold text-white">{record.patient_name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">MRN: </span>
-                    <span className="font-mono text-slate-800">{record.patient_mrn}</span>
+                    <span className="text-slate-400 text-[11px] block">MRN</span>
+                    <span style={MRN_STYLE} className="text-slate-300 font-medium">
+                      {record.patient_mrn}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Study Date: </span>
-                    <span className="tabular-nums">
+                    <span className="text-slate-400 text-[11px] block">Study date</span>
+                    <span style={NUMERIC_STYLE} className="text-slate-200">
                       {formatImageDate(record.ordered_date || record.created_at)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Examination: </span>
-                    <span className="font-semibold text-slate-900">{record.name}</span>
+                    <span className="text-slate-400 text-[11px] block">Accession #</span>
+                    <span style={MRN_STYLE} className="text-slate-300">
+                      #{record.lab_ref || `00009${record.id.slice(0, 4)}`}
+                    </span>
                   </div>
                 </div>
 
+                {/* High-Contrast Cardiac Telemetry Measurements Strip */}
+                <div className="p-3.5 bg-slate-900 rounded-[6px] border border-slate-800 space-y-2">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                    <span>Diagnostic Telemetry &amp; Measurements</span>
+                    <span
+                      className={`px-2 py-0.2 rounded-[3px] text-[10px] font-semibold ${
+                        abnormal ? "text-rose-400 bg-rose-950/80 border border-rose-800" : "text-emerald-400 bg-emerald-950/80 border border-emerald-800"
+                      }`}
+                    >
+                      {abnormal ? "Abnormal telemetry findings" : "Normal telemetry profile"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {efMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-slate-950 border border-slate-800">
+                        <div className="text-[10px] text-slate-400 uppercase font-semibold">LVEF (Biplane)</div>
+                        <div style={NUMERIC_STYLE} className={`text-[17px] font-bold mt-0.5 ${parseInt(efMatch[1]) < 50 ? "text-rose-400" : "text-cyan-300"}`}>
+                          {efMatch[1]}%
+                        </div>
+                      </div>
+                    )}
+                    {hrMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-slate-950 border border-slate-800">
+                        <div className="text-[10px] text-slate-400 uppercase font-semibold">Heart rate</div>
+                        <div style={NUMERIC_STYLE} className="text-[17px] font-bold text-white mt-0.5">
+                          {hrMatch[1]} <span className="text-[11px] font-normal text-slate-400">bpm</span>
+                        </div>
+                      </div>
+                    )}
+                    {prMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-slate-950 border border-slate-800">
+                        <div className="text-[10px] text-slate-400 uppercase font-semibold">PR interval</div>
+                        <div style={NUMERIC_STYLE} className="text-[17px] font-bold text-white mt-0.5">
+                          {prMatch[1]} <span className="text-[11px] font-normal text-slate-400">ms</span>
+                        </div>
+                      </div>
+                    )}
+                    {qtcMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-slate-950 border border-slate-800">
+                        <div className="text-[10px] text-slate-400 uppercase font-semibold">QTc interval</div>
+                        <div style={NUMERIC_STYLE} className={`text-[17px] font-bold mt-0.5 ${parseInt(qtcMatch[1]) > 450 ? "text-rose-400" : "text-white"}`}>
+                          {qtcMatch[1]} <span className="text-[11px] font-normal text-slate-400">ms</span>
+                        </div>
+                      </div>
+                    )}
+                    {metsMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-slate-950 border border-slate-800">
+                        <div className="text-[10px] text-slate-400 uppercase font-semibold">Peak workload</div>
+                        <div style={NUMERIC_STYLE} className="text-[17px] font-bold text-amber-300 mt-0.5">
+                          {metsMatch[1]} <span className="text-[11px] font-normal text-slate-400">METs</span>
+                        </div>
+                      </div>
+                    )}
+                    {stenMatch && (
+                      <div className="p-2.5 rounded-[4px] bg-rose-950/70 border border-rose-800">
+                        <div className="text-[10px] text-rose-300 uppercase font-semibold">Carotid stenosis</div>
+                        <div style={NUMERIC_STYLE} className="text-[17px] font-bold text-rose-200 mt-0.5">
+                          {stenMatch[1]}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Modality Telemetry Waveform Strip Preview (Lead II for ECG, Doppler/Echo for others) */}
+                {isECG && (
+                  <div className="p-3 bg-slate-950 rounded-[4px] border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="font-semibold text-cyan-400">Lead II Rhythm Strip (Simulated Telemetry Trace)</span>
+                      <span style={NUMERIC_STYLE} className="text-slate-500 font-mono text-[10px]">
+                        25 mm/s · 10 mm/mV · Filter 0.05-150 Hz
+                      </span>
+                    </div>
+                    {/* SVG Rhythm Waveform */}
+                    <div className="h-16 w-full rounded bg-[#070b13] border border-slate-800/80 overflow-hidden relative flex items-center">
+                      <svg viewBox="0 0 800 60" className="w-full h-full text-emerald-400" preserveAspectRatio="none">
+                        <path
+                          d="M0,30 L60,30 L65,28 L70,30 L75,30 L80,26 L83,48 L87,6 L91,34 L94,30 L100,30 L115,22 L130,30 L200,30 L260,30 L265,28 L270,30 L275,30 L280,26 L283,48 L287,6 L291,34 L294,30 L300,30 L315,22 L330,30 L400,30 L460,30 L465,28 L470,30 L475,30 L480,26 L483,48 L487,6 L491,34 L494,30 L500,30 L515,22 L530,30 L600,30 L660,30 L665,28 L670,30 L675,30 L680,26 L683,48 L687,6 L691,34 L694,30 L700,30 L715,22 L730,30 L800,30"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                )}
+
+                {/* Diagnostic Impression Panel */}
                 <div>
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                    Diagnostic Impression
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+                    <span>Clinical Diagnostic Impression</span>
+                    <span className={abnormal ? "text-rose-400" : "text-emerald-400"}>
+                      {abnormal ? "Abnormal" : "Normal"}
+                    </span>
                   </div>
                   <div
-                    className={`p-3.5 rounded-md border text-[13px] leading-relaxed font-medium ${
+                    className={`p-3.5 rounded-[4px] border text-[12.5px] leading-relaxed font-medium ${
                       abnormal
-                        ? "bg-rose-50/50 border-rose-200 text-rose-950"
-                        : "bg-emerald-50/50 border-emerald-200 text-emerald-950"
+                        ? "bg-rose-950/40 border-rose-800 text-rose-200"
+                        : "bg-emerald-950/40 border-emerald-800 text-emerald-200"
                     }`}
                   >
-                    {record.result ||
-                      "No diagnostic impression recorded yet. Click Edit Result to enter findings."}
+                    {record.result || "No diagnostic impression recorded yet."}
                   </div>
                 </div>
 
-                <div>
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                    Technical Findings &amp; Clinical Notes
+                {/* Technical Findings & Clinical Notes */}
+                {record.notes_intra_office && (
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                      Technical Measurements &amp; Clinical Notes
+                    </div>
+                    <div className="p-3.5 rounded-[4px] border border-slate-800 bg-slate-900/80 text-slate-300 text-[12px] leading-relaxed whitespace-pre-wrap">
+                      {record.notes_intra_office}
+                    </div>
                   </div>
-                  <div className="p-3.5 rounded-md border border-slate-200 bg-slate-50/60 text-[12.5px] leading-relaxed text-slate-700 whitespace-pre-wrap">
-                    {record.notes_intra_office || "No additional technical measurements recorded."}
-                  </div>
-                </div>
+                )}
 
+                {/* Patient Instructions */}
                 {record.notes_lab_patient && (
                   <div>
-                    <div className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
-                      Patient Communication
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                      Patient Instructions &amp; Follow-Up Guidance
                     </div>
-                    <div className="p-3 rounded-md border border-slate-200 text-[12.5px] text-slate-700">
+                    <div className="p-3 rounded-[4px] border border-slate-800 bg-slate-900 text-slate-300 text-[12px]">
                       {record.notes_lab_patient}
                     </div>
                   </div>
@@ -1770,12 +1906,14 @@ export function SimpleImageViewer({
         </div>
 
         {/* Right 30%: Sign-off Sidebar */}
-        <div className="lg:col-span-4 border border-slate-200 rounded-md p-4 bg-white flex flex-col gap-3.5">
+        <div className="lg:col-span-4 border border-slate-200 rounded-[6px] p-4 bg-white flex flex-col gap-3.5">
           <div className="pb-2 border-b border-slate-100 flex items-center justify-between">
-            <span className="text-[13.5px] font-semibold text-slate-900">Report Sign-off</span>
+            <span className="text-[13px] font-semibold text-slate-900">Report Sign-Off &amp; Audit</span>
             <span
-              className={`text-[11.5px] font-semibold ${
-                abnormal ? "text-rose-600" : "text-emerald-700"
+              className={`px-2 py-0.5 rounded-[3px] text-[11px] font-semibold border ${
+                abnormal
+                  ? "bg-rose-50 text-rose-800 border-rose-200"
+                  : "bg-slate-50 text-slate-700 border-slate-200"
               }`}
             >
               {abnormal ? "Abnormal" : "Normal"}
@@ -1784,30 +1922,40 @@ export function SimpleImageViewer({
 
           <div className="space-y-1.5 text-[12px]">
             <div className="flex justify-between">
-              <span className="text-slate-500">Study Date</span>
-              <span className="font-medium text-slate-800 tabular-nums">
+              <span className="text-slate-500">Study date:</span>
+              <span style={NUMERIC_STYLE} className="font-medium text-slate-800">
                 {formatImageDate(record.ordered_date || record.created_at)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Review Status</span>
+              <span className="text-slate-500">Review status:</span>
               <span
                 className={`font-semibold ${
-                  statusLabel === "Reviewed" ? "text-emerald-700" : "text-amber-700"
+                  statusLabel === "Reviewed" ? "text-emerald-700" : "text-amber-800"
                 }`}
               >
                 {statusLabel}
               </span>
             </div>
+            {record.reviewed_at && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">Signed at:</span>
+                <span style={NUMERIC_STYLE} className="text-slate-600">
+                  {formatImageDate(record.reviewed_at)}
+                </span>
+              </div>
+            )}
           </div>
 
           <div>
-            <label className="text-[11.5px] font-medium text-slate-600 block mb-1">Reviewer</label>
+            <label className="text-[11.5px] font-medium text-slate-600 block mb-1">
+              Interpreting Cardiologist
+            </label>
             <select
               style={IMAGE_COMPACT_SELECT_STYLE}
               value={reviewerId}
               onChange={(e) => setReviewerId(e.target.value)}
-              className="w-full rounded-md border border-slate-200 bg-white text-slate-800"
+              className="w-full rounded-[4px] border border-slate-200 bg-white text-slate-800 text-[12px]"
             >
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -1819,30 +1967,30 @@ export function SimpleImageViewer({
 
           <div>
             <label className="text-[11.5px] font-medium text-slate-600 block mb-1">
-              Note to Patient
+              Guidance to Patient
             </label>
             <textarea
               rows={3}
               value={noteToPatient}
               onChange={(e) => setNoteToPatient(e.target.value)}
-              placeholder="Guidance shared with patient..."
-              className="w-full p-2 rounded-md border border-slate-200 text-[12.5px] text-slate-800 focus:outline-none focus:border-[#0B6E75]"
+              placeholder="Guidance shared with patient on portal / discharge..."
+              className="w-full p-2 rounded-[4px] border border-slate-200 text-[12px] text-slate-800 focus:outline-none focus:border-[#0B6E75]"
             />
           </div>
 
           <div>
             <label className="text-[11.5px] font-medium text-slate-600 block mb-0.5">
-              Internal Comments
+              Technical Intra-Office Notes
             </label>
-            <span className="block text-[11px] text-slate-400 mb-1">
-              Not visible to patient
+            <span className="block text-[10.5px] text-slate-400 mb-1">
+              Internal clinical telemetry records only
             </span>
             <textarea
               rows={3}
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
-              placeholder="Internal clinical follow-up..."
-              className="w-full p-2 rounded-md border border-slate-200 text-[12.5px] text-slate-800 focus:outline-none focus:border-[#0B6E75]"
+              placeholder="Internal follow-up measurements..."
+              className="w-full p-2 rounded-[4px] border border-slate-200 text-[12px] text-slate-800 focus:outline-none focus:border-[#0B6E75]"
             />
           </div>
 
@@ -1851,15 +1999,21 @@ export function SimpleImageViewer({
               type="button"
               disabled={busy}
               onClick={handleSign}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-50"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
             >
               <Check size={14} />
-              <span>{busy ? "Signing..." : statusLabel === "Reviewed" ? "Update Sign-off" : "Approve & Sign"}</span>
+              <span>
+                {busy
+                  ? "Signing..."
+                  : statusLabel === "Reviewed"
+                  ? "Update Sign-Off"
+                  : "Approve & Sign"}
+              </span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
+              className="h-8 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
             >
               Close
             </button>

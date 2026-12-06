@@ -70,10 +70,10 @@ export function StockMovementModal({ item, onClose }: StockMovementModalProps) {
                           fontSize: 11,
                           fontWeight: 600,
                           textTransform: "capitalize",
-                          padding: "2px 8px",
-                          borderRadius: 12,
-                          background: isPositive ? "#ccfbf1" : "#fee2e2",
-                          color: isPositive ? "#0f766e" : "#991b1b",
+                          padding: "2px 7px",
+                          borderRadius: 4,
+                          background: isPositive ? "#ecfdf5" : "#fee2e2",
+                          color: isPositive ? "#15803d" : "#991b1b",
                         }}
                       >
                         {mv.movement_type || (isPositive ? "Received" : "Dispensed")}
@@ -86,7 +86,8 @@ export function StockMovementModal({ item, onClose }: StockMovementModalProps) {
                       style={{
                         padding: "10px 12px",
                         fontWeight: 700,
-                        color: isPositive ? "#0d9488" : "#dc2626",
+                        fontVariantNumeric: "tabular-nums",
+                        color: isPositive ? "#0B6E75" : "#dc2626",
                       }}
                     >
                       {isPositive ? `+${mv.quantity}` : mv.quantity} {item.unit || ""}

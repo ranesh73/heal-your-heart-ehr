@@ -1,4 +1,4 @@
- import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -71,7 +71,6 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
     initialTemplate?.category || initialTemplate?.specialty || 'General Medicine'
   );
   const [tags, setTags] = useState(initialTemplate?.tags || '');
-  const [layoutStyle, setLayoutStyle] = useState<'1 Column' | '2 Columns' | '3 Columns'>('2 Columns');
 
   const [sections, setSections] = useState<TemplateSection[]>(() => {
     if (initialTemplate?.sections?.length) return initialTemplate.sections;
@@ -875,27 +874,12 @@ export const TemplateBuilder: React.FC<TemplateBuilderProps> = ({
           padding: '12px 24px',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           position: 'sticky',
           bottom: 0,
           zIndex: 40
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <label style={{ fontSize: '13px', fontWeight: 600, color: '#4b5563' }}>
-            Layout Style:
-          </label>
-          <select
-            value={layoutStyle}
-            onChange={(e) => setLayoutStyle(e.target.value as any)}
-            style={{ padding: '6px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
-          >
-            <option value="1 Column">1 Column</option>
-            <option value="2 Columns">2 Columns</option>
-            <option value="3 Columns">3 Columns</option>
-          </select>
-        </div>
-
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             type="button"

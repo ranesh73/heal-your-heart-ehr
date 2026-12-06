@@ -147,9 +147,9 @@ export function BulkInventoryModal({ categories, suppliers, onClose, onSuccess }
         {/* Top shared fields bar */}
         <div
           style={{
-            background: "#f0fdfa",
-            border: "1px solid #ccfbf1",
-            borderRadius: 8,
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: 6,
             padding: 14,
             display: "grid",
             gridTemplateColumns: "repeat(4, 1fr)",
@@ -157,8 +157,8 @@ export function BulkInventoryModal({ categories, suppliers, onClose, onSuccess }
           }}
         >
           <div>
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#0f766e", textTransform: "uppercase", marginBottom: 4 }}>
-              Group (All Rows)
+            <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+              Group (all rows)
             </label>
             <select
               value={groupName}
@@ -174,8 +174,8 @@ export function BulkInventoryModal({ categories, suppliers, onClose, onSuccess }
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#0f766e", textTransform: "uppercase", marginBottom: 4 }}>
-              Category (Default)
+            <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+              Category (default)
             </label>
             <select
               value={category}
@@ -191,8 +191,8 @@ export function BulkInventoryModal({ categories, suppliers, onClose, onSuccess }
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#0f766e", textTransform: "uppercase", marginBottom: 4 }}>
-              Supplier (Default)
+            <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+              Supplier (default)
             </label>
             <input
               list="bulk-suppliers-list"
@@ -210,8 +210,8 @@ export function BulkInventoryModal({ categories, suppliers, onClose, onSuccess }
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#0f766e", textTransform: "uppercase", marginBottom: 4 }}>
-              Received Date
+            <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+              Received date
             </label>
             <input
               type="date"

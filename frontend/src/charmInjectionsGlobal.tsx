@@ -1,25 +1,43 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  Syringe,
   Plus,
   Search,
-  Filter,
-  CheckCircle2,
+  Check,
   Clock,
   X,
-  Calendar,
-  User,
-  Shield,
   Trash2,
-  Check,
-  AlertCircle,
-  ExternalLink,
+  Shield,
 } from "lucide-react";
 import { api, navigate, Row } from "./api";
 import { useApp } from "./context";
 import { InjectionAutocomplete } from "./InjectionAutocomplete";
 
-// Cardiology Quick Order Presets matching practice formulary & CharmHealth video
+// ─── Shared style tokens ────────────────────────────────────────────────────
+const NUMERIC: React.CSSProperties = {
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"tnum" 1, "lnum" 1',
+};
+const MONO: React.CSSProperties = {
+  fontFamily: "'IBM Plex Mono', 'Fira Code', 'Courier New', monospace",
+  fontVariantNumeric: "tabular-nums lining-nums",
+};
+
+// Route → compact pill label
+function routeLabel(route: string): { label: string; color: string; bg: string; border: string } {
+  const r = (route || "").toLowerCase();
+  if (r.includes("intravenous") || r.includes("iv")) {
+    return { label: "IV Infusion", color: "#1e3a5f", bg: "#eff6ff", border: "#bfdbfe" };
+  }
+  if (r.includes("subcutaneous") || r.includes("sc")) {
+    return { label: "SC", color: "#134e4a", bg: "#f0fdfa", border: "#99f6e4" };
+  }
+  if (r.includes("intramuscular") || r.includes("im")) {
+    return { label: "IM", color: "#451a03", bg: "#fffbeb", border: "#fde68a" };
+  }
+  return { label: route, color: "#334155", bg: "#f1f5f9", border: "#cbd5e1" };
+}
+
+// ─── Cardiology Formulary Presets ───────────────────────────────────────────
 const INJECTION_PRESETS = [
   {
     name: "Lasix 20 mg ( 10 mg x 2 ml )",
@@ -118,23 +136,129 @@ const VACCINE_PRESETS = [
   },
 ];
 
+// ─── Status pill ─────────────────────────────────────────────────────────────
+function StatusPill({ status }: { status: string }) {
+  const s = (status || "").toLowerCase();
+  const isAdministered = s === "administered" || s === "completed";
+  const isOrdered = s === "ordered" || s === "pending";
+  const isCancelled = s === "cancelled";
+
+  if (isAdministered)
+    return (
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 4,
+          background: "#ecfdf5",
+          color: "#059669",
+          border: "1px solid #a7f3d0",
+          borderRadius: 4,
+          padding: "2px 8px",
+          fontSize: 11,
+          fontWeight: 600,
+          ...NUMERIC,
+        }}
+      >
+        <Check size={10} strokeWidth={2.5} />
+        Administered
+      </span>
+    );
+
+  if (isOrdered)
+    return (
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 4,
+          background: "#fffbeb",
+          color: "#b45309",
+          border: "1px solid #fde68a",
+          borderRadius: 4,
+          padding: "2px 8px",
+          fontSize: 11,
+          fontWeight: 600,
+        }}
+      >
+        <Clock size={10} strokeWidth={2.5} />
+        Ordered
+      </span>
+    );
+
+  if (isCancelled)
+    return (
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          background: "#f8fafc",
+          color: "#64748b",
+          border: "1px solid #cbd5e1",
+          borderRadius: 4,
+          padding: "2px 8px",
+          fontSize: 11,
+          fontWeight: 500,
+        }}
+      >
+        Cancelled
+      </span>
+    );
+
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        background: "#f1f5f9",
+        color: "#64748b",
+        border: "1px solid #e2e8f0",
+        borderRadius: 4,
+        padding: "2px 8px",
+        fontSize: 11,
+        fontWeight: 500,
+      }}
+    >
+      {status}
+    </span>
+  );
+}
+
+// ─── Route pill ───────────────────────────────────────────────────────────────
+function RoutePill({ route }: { route: string }) {
+  const { label, color, bg, border } = routeLabel(route);
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        background: bg,
+        color,
+        border: `1px solid ${border}`,
+        borderRadius: 4,
+        padding: "1px 7px",
+        fontSize: 11,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 export function CharmInjectionsGlobal() {
   const { user, staff, patients, notify } = useApp();
 
-  // Primary Tabs: Injection Orders | Vaccine Orders (Frame 0026 & 0027)
   const [activeTab, setActiveTab] = useState<"injections" | "vaccines">("injections");
-
-  // Filters (Frame 0026 & 0027)
   const [orderedByFilter, setOrderedByFilter] = useState<string>("ALL");
-  const [statusFilter, setStatusFilter] = useState<string>("pending_partial");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [patientSearch, setPatientSearch] = useState<string>("");
 
-  // Data state
   const [injections, setInjections] = useState<Row[]>([]);
   const [vaccines, setVaccines] = useState<Row[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Modals
   const [addInjectionModal, setAddInjectionModal] = useState<boolean>(false);
   const [addVaccineModal, setAddVaccineModal] = useState<boolean>(false);
   const [administerModal, setAdministerModal] = useState<{
@@ -143,7 +267,6 @@ export function CharmInjectionsGlobal() {
     type: "injection" | "vaccine";
   }>({ open: false, item: null, type: "injection" });
 
-  // Load records
   const loadRecords = async () => {
     setLoading(true);
     try {
@@ -182,14 +305,10 @@ export function CharmInjectionsGlobal() {
     loadRecords();
   }, []);
 
-  // Filtered Injections
   const filteredInjections = useMemo(() => {
     return injections.filter((inj) => {
-      // Status filter
       if (statusFilter === "pending_partial") {
-        if (inj.status === "administered" || inj.status === "completed" || inj.status === "cancelled") {
-          return false;
-        }
+        if (inj.status === "administered" || inj.status === "completed" || inj.status === "cancelled") return false;
       } else if (statusFilter === "administered") {
         if (inj.status !== "administered" && inj.status !== "completed") return false;
       } else if (statusFilter === "ordered") {
@@ -198,11 +317,9 @@ export function CharmInjectionsGlobal() {
         if (inj.status !== "cancelled") return false;
       }
 
-      // Ordered By filter
       if (orderedByFilter !== "ALL") {
         const orderAuthor = inj.author_id || inj.administered_by;
         if (orderAuthor !== orderedByFilter) {
-          // match by name if stored
           const staffObj = staff.find((s) => s.id === orderedByFilter);
           if (staffObj && inj.ordered_by_name !== staffObj.name && inj.ordered_by_name !== `Dr. ${staffObj.name}`) {
             return false;
@@ -210,7 +327,6 @@ export function CharmInjectionsGlobal() {
         }
       }
 
-      // Patient & Injection / Drug Search Filter
       if (patientSearch.trim()) {
         const query = patientSearch.toLowerCase().trim();
         const pName = (inj.patient_name || "").toLowerCase();
@@ -219,14 +335,7 @@ export function CharmInjectionsGlobal() {
         const lot = (inj.lot_number || "").toLowerCase();
         const site = (inj.site || "").toLowerCase();
         const doc = (inj.ordered_by_name || "").toLowerCase();
-        if (
-          !pName.includes(query) &&
-          !pMrn.includes(query) &&
-          !drug.includes(query) &&
-          !lot.includes(query) &&
-          !site.includes(query) &&
-          !doc.includes(query)
-        ) {
+        if (!pName.includes(query) && !pMrn.includes(query) && !drug.includes(query) && !lot.includes(query) && !site.includes(query) && !doc.includes(query)) {
           return false;
         }
       }
@@ -235,14 +344,10 @@ export function CharmInjectionsGlobal() {
     });
   }, [injections, statusFilter, orderedByFilter, patientSearch, staff]);
 
-  // Filtered Vaccines
   const filteredVaccines = useMemo(() => {
     return vaccines.filter((vac) => {
-      // Status filter
       if (statusFilter === "pending_partial") {
-        if (vac.status === "administered" || vac.status === "completed" || vac.status === "cancelled") {
-          return false;
-        }
+        if (vac.status === "administered" || vac.status === "completed" || vac.status === "cancelled") return false;
       } else if (statusFilter === "administered") {
         if (vac.status !== "administered" && vac.status !== "completed") return false;
       } else if (statusFilter === "ordered") {
@@ -251,7 +356,6 @@ export function CharmInjectionsGlobal() {
         if (vac.status !== "cancelled") return false;
       }
 
-      // Ordered By filter
       if (orderedByFilter !== "ALL") {
         const orderAuthor = vac.ordered_by || vac.author_id || vac.administered_by;
         if (orderAuthor !== orderedByFilter) {
@@ -262,38 +366,29 @@ export function CharmInjectionsGlobal() {
         }
       }
 
-      // Patient search filter
       if (patientSearch.trim()) {
         const query = patientSearch.toLowerCase().trim();
         const pName = (vac.patient_name || "").toLowerCase();
         const pMrn = (vac.patient_mrn || "").toLowerCase();
         const vName = (vac.vaccine_name || "").toLowerCase();
-        if (!pName.includes(query) && !pMrn.includes(query) && !vName.includes(query)) {
-          return false;
-        }
+        if (!pName.includes(query) && !pMrn.includes(query) && !vName.includes(query)) return false;
       }
 
       return true;
     });
   }, [vaccines, statusFilter, orderedByFilter, patientSearch, staff]);
 
-  // Helper date formatter
   const formatDate = (isoStr?: string) => {
     if (!isoStr) return "Nov 07, 2026";
     try {
       const d = new Date(isoStr);
       if (isNaN(d.getTime())) return isoStr;
-      return d.toLocaleDateString("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-      });
+      return d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
     } catch {
       return isoStr;
     }
   };
 
-  // Delete handler
   const handleDelete = async (id: string, type: "injection" | "vaccine") => {
     if (!confirm(`Are you sure you want to delete this ${type} order?`)) return;
     try {
@@ -311,97 +406,77 @@ export function CharmInjectionsGlobal() {
     }
   };
 
+  // ─── Shared table styles ────────────────────────────────────────────────
+  const TH: React.CSSProperties = {
+    padding: "8px 16px",
+    fontSize: 12,
+    fontWeight: 500,
+    color: "#64748b",
+    textAlign: "left",
+    background: "#f8fafc",
+    whiteSpace: "nowrap",
+    textTransform: "none",
+    letterSpacing: "0",
+  };
+  const TD: React.CSSProperties = { padding: "10px 16px", verticalAlign: "top" };
+
   return (
-    <div style={{ padding: "16px 24px", minHeight: "100%", background: "#f8fafc" }}>
-      {/* 1. TOP SUBTABS (Frame 0026 & Frame 0027) */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 24,
-          borderBottom: "1px solid #e2e8f0",
-          background: "#ffffff",
-          padding: "0 16px",
-          borderRadius: "6px 6px 0 0",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab("injections")}
-          style={{
-            padding: "12px 4px",
-            fontSize: 14,
-            fontWeight: activeTab === "injections" ? 600 : 500,
-            color: activeTab === "injections" ? "#00838f" : "#64748b",
-            background: "transparent",
-            border: "none",
-            borderBottom: activeTab === "injections" ? "2px solid #00838f" : "2px solid transparent",
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          Injection Orders
-        </button>
+    <div className="max-w-[1380px] mx-auto px-6 py-5">
+      <div className="bg-white border border-slate-200 rounded-[6px] overflow-hidden">
+        {/* Header Bar with Title, Segmented Tabs & Primary Action */}
+        <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-[21px] font-semibold text-slate-900 tracking-normal m-0">
+              Injections &amp; infusions
+            </h1>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("vaccines")}
-          style={{
-            padding: "12px 4px",
-            fontSize: 14,
-            fontWeight: activeTab === "vaccines" ? 600 : 500,
-            color: activeTab === "vaccines" ? "#00838f" : "#64748b",
-            background: "transparent",
-            border: "none",
-            borderBottom: activeTab === "vaccines" ? "2px solid #00838f" : "2px solid transparent",
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          Vaccine Orders
-        </button>
-      </div>
+            <div
+              role="tablist"
+              aria-label="Injection workspace"
+              className="inline-flex items-center gap-1 bg-slate-100/90 p-0.5 rounded-[4px] border border-slate-200/60"
+            >
+              {(["injections", "vaccines"] as const).map((tab) => {
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab)}
+                    className={`h-7 px-3 rounded-[4px] text-[12px] transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-white text-slate-900 font-semibold border border-slate-200/80 shadow-2xs"
+                        : "text-slate-600 font-medium hover:text-slate-900"
+                    }`}
+                  >
+                    {tab === "injections" ? "Injection orders" : "Vaccine orders"}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* 2. FILTER CONTROLS & ACTION BUTTON (Frame 0026 & Frame 0027) */}
-      <div
-        style={{
-          background: "#ffffff",
-          padding: "16px 20px",
-          border: "1px solid #e2e8f0",
-          borderTop: "none",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-          {/* Ordered By Dropdown */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 12, fontWeight: 500, color: "#475569" }}>Ordered By</label>
+          <button
+            type="button"
+            onClick={() => (activeTab === "injections" ? setAddInjectionModal(true) : setAddVaccineModal(true))}
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer whitespace-nowrap"
+          >
+            <Plus size={14} strokeWidth={2.5} />
+            <span>{activeTab === "injections" ? "Injection order" : "Vaccine order"}</span>
+          </button>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1 min-w-[160px]">
+            <label className="text-[11.5px] font-medium text-slate-500">Ordered by</label>
             <select
               value={orderedByFilter}
               onChange={(e) => setOrderedByFilter(e.target.value)}
-              style={{
-                height: 34,
-                padding: "0 10px",
-                borderRadius: 4,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                color: "#1e293b",
-                background: "#ffffff",
-                minWidth: 160,
-                cursor: "pointer",
-              }}
+              className="h-[34px] px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800 cursor-pointer"
             >
-              <option value="ALL">All Providers</option>
+              <option value="ALL">All providers</option>
               {staff.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name.startsWith("Dr.") ? s.name : `Dr. ${s.name}`}
@@ -410,287 +485,164 @@ export function CharmInjectionsGlobal() {
             </select>
           </div>
 
-          {/* Status Dropdown */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 12, fontWeight: 500, color: "#475569" }}>Status</label>
+          <div className="flex flex-col gap-1 min-w-[144px]">
+            <label className="text-[11.5px] font-medium text-slate-500">Status</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              style={{
-                height: 34,
-                padding: "0 10px",
-                borderRadius: 4,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                color: "#1e293b",
-                background: "#ffffff",
-                minWidth: 150,
-                cursor: "pointer",
-              }}
+              className="h-[34px] px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800 cursor-pointer"
             >
-              <option value="pending_partial">Pending / Partial</option>
               <option value="ALL">All</option>
+              <option value="pending_partial">Pending / Partial</option>
               <option value="ordered">Ordered</option>
               <option value="administered">Administered</option>
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
 
-          {/* Patient Search Input */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 12, fontWeight: 500, color: "#475569" }}>Patient</label>
-            <div style={{ position: "relative", display: "inline-block" }}>
+          <div className="flex flex-col gap-1 flex-1 min-w-[200px] max-w-[320px]">
+            <label className="text-[11.5px] font-medium text-slate-500">Search</label>
+            <div className="relative">
               <Search
                 size={14}
-                style={{
-                  position: "absolute",
-                  left: 9,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "#94a3b8",
-                }}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
               />
               <input
                 type="text"
-                placeholder="Search Patient, Drug, Injection..."
+                placeholder="Patient, drug, lot, site…"
                 value={patientSearch}
                 onChange={(e) => setPatientSearch(e.target.value)}
-                style={{
-                  height: 34,
-                  padding: "0 12px 0 28px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                  color: "#1e293b",
-                  width: 250,
-                }}
+                className="h-[34px] w-full pl-8 pr-3 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800 placeholder:text-slate-400"
               />
             </div>
           </div>
         </div>
 
-        {/* Action Button: + Injection Order / + Vaccine Order (CharmHealth Theme) */}
-        <div>
-          {activeTab === "injections" ? (
-            <button
-              type="button"
-              className="charm-btn-teal"
-              onClick={() => setAddInjectionModal(true)}
-              style={{
-                backgroundColor: "#00838f",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: 4,
-                padding: "7px 16px",
-                fontSize: 13,
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Plus size={15} />
-              Injection Order
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="charm-btn-teal"
-              onClick={() => setAddVaccineModal(true)}
-              style={{
-                backgroundColor: "#00838f",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: 4,
-                padding: "7px 16px",
-                fontSize: 13,
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Plus size={15} />
-              Vaccine Order
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* 3. TABLE SECTION (Frame 0026 & Frame 0027) */}
-      <div
-        style={{
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
-          borderTop: "none",
-          borderRadius: "0 0 6px 6px",
-          overflowX: "auto",
-        }}
-      >
+        {/* Table Panel */}
+        <div className="overflow-x-auto">
         {activeTab === "injections" ? (
-          /* =========================================================================
-             INJECTION ORDERS TABLE (Frame 0026)
-             Columns: Patient | Drug Name | Ordered On | Ordered By | Order Status | Actions
-             ========================================================================= */
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
             <thead>
-              <tr style={{ background: "#f8fafc", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "22%" }}>Patient</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "32%" }}>Drug Name</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "14%" }}>Ordered On</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "16%" }}>Ordered By</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "12%" }}>Order Status</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "10%", textAlign: "right" }}>Actions</th>
+              <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
+                <th style={{ ...TH, width: "20%" }}>Patient</th>
+                <th style={{ ...TH, width: "30%" }}>Drug &amp; formulation</th>
+                <th style={{ ...TH, width: "13%" }}>Route &amp; site</th>
+                <th style={{ ...TH, width: "13%" }}>Ordered</th>
+                <th style={{ ...TH, width: "14%" }}>Ordered by</th>
+                <th style={{ ...TH, width: "10%" }}>Status</th>
+                <th style={{ ...TH, width: "8%", textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredInjections.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: "48px 16px", textAlign: "center", color: "#64748b" }}>
-                    No data available
+                  <td colSpan={7} style={{ padding: "32px 16px", textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+                    Loading…
+                  </td>
+                </tr>
+              ) : filteredInjections.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: "40px 16px", textAlign: "center", color: "#64748b", fontSize: 13 }}>
+                    No injection orders match the current filters.
                   </td>
                 </tr>
               ) : (
                 filteredInjections.map((inj) => {
                   const isOrdered = inj.status === "ordered" || inj.status === "pending";
-                  const isAdministered = inj.status === "administered" || inj.status === "completed";
                   return (
                     <tr
                       key={inj.id}
-                      style={{
-                        borderBottom: "1px solid #f1f5f9",
-                        transition: "background 0.15s ease",
-                      }}
+                      style={{ borderBottom: "1px solid #f1f5f9" }}
                       onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
                       onMouseLeave={(e) => (e.currentTarget.style.background = "#ffffff")}
                     >
                       {/* Patient */}
-                      <td style={{ padding: "12px 16px" }}>
+                      <td style={TD}>
                         <button
                           type="button"
                           onClick={() => navigate(`/patients/${inj.patient_id}`)}
                           style={{
                             background: "transparent",
                             border: "none",
-                            color: "#00838f",
+                            color: "#0B6E75",
                             fontWeight: 600,
                             padding: 0,
                             cursor: "pointer",
-                            textAlign: "left",
                             fontSize: 13,
+                            textAlign: "left",
                           }}
                         >
-                          {inj.patient_name || "Unknown Patient"}
+                          {inj.patient_name || "Unknown patient"}
                         </button>
                         {inj.patient_mrn && (
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                            [{inj.patient_mrn}]
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "#64748b",
+                              marginTop: 2,
+                              whiteSpace: "nowrap",
+                              ...MONO,
+                            }}
+                          >
+                            {inj.patient_mrn}
                           </div>
                         )}
                       </td>
 
-                      {/* Drug Name */}
-                      <td style={{ padding: "12px 16px" }}>
+                      {/* Drug & formulation */}
+                      <td style={TD}>
                         <div style={{ fontWeight: 600, color: "#0f172a" }}>{inj.name}</div>
-                        <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
-                          {[inj.dose, inj.route, inj.site].filter(Boolean).join(" · ")}
+                        <div style={{ fontSize: 12, color: "#475569", marginTop: 2, ...NUMERIC }}>
+                          {[inj.dose, inj.frequency].filter(Boolean).join(" · ")}
                         </div>
                         {inj.nurse_notes && (
-                          <div style={{ fontSize: 11, color: "#0284c7", marginTop: 3 }}>
-                            Note: {inj.nurse_notes}
+                          <div style={{ fontSize: 11, color: "#0369a1", marginTop: 3, maxWidth: 320 }}>
+                            {inj.nurse_notes}
                           </div>
                         )}
                       </td>
 
-                      {/* Ordered On */}
-                      <td style={{ padding: "12px 16px", color: "#334155" }}>
+                      {/* Route & site */}
+                      <td style={TD}>
+                        {inj.route && <RoutePill route={inj.route} />}
+                        {inj.site && (
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>{inj.site}</div>
+                        )}
+                      </td>
+
+                      {/* Ordered */}
+                      <td style={{ ...TD, ...NUMERIC, color: "#334155", whiteSpace: "nowrap" }}>
                         {formatDate(inj.created_at || inj.administered_at)}
                       </td>
 
-                      {/* Ordered By */}
-                      <td style={{ padding: "12px 16px", color: "#334155" }}>
+                      {/* Ordered by */}
+                      <td style={{ ...TD, color: "#334155" }}>
                         {inj.ordered_by_name || inj.administered_by_name || "Dr. Ramasamy S"}
                       </td>
 
-                      {/* Order Status */}
-                      <td style={{ padding: "12px 16px" }}>
-                        {isAdministered ? (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#ecfdf5",
-                              color: "#059669",
-                              border: "1px solid #a7f3d0",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Check size={11} /> Administered
-                          </span>
-                        ) : isOrdered ? (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#fffbeb",
-                              color: "#d97706",
-                              border: "1px solid #fde68a",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Clock size={11} /> Ordered
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              background: "#f1f5f9",
-                              color: "#64748b",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 500,
-                            }}
-                          >
-                            {inj.status}
-                          </span>
-                        )}
+                      {/* Status */}
+                      <td style={TD}>
+                        <StatusPill status={inj.status} />
                       </td>
 
                       {/* Actions */}
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                      <td style={{ ...TD, textAlign: "right" }}>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                           {isOrdered && (
                             <button
                               type="button"
                               onClick={() => setAdministerModal({ open: true, item: inj, type: "injection" })}
                               style={{
-                                background: "#00838f",
-                                color: "#ffffff",
-                                border: "none",
-                                borderRadius: 3,
-                                padding: "4px 8px",
+                                background: "transparent",
+                                color: "#0B6E75",
+                                border: "1px solid #0B6E75",
+                                borderRadius: 4,
+                                padding: "3px 8px",
                                 fontSize: 11,
                                 fontWeight: 600,
                                 cursor: "pointer",
+                                whiteSpace: "nowrap",
                               }}
-                              title="Administer injection"
                             >
                               Administer
                             </button>
@@ -704,10 +656,11 @@ export function CharmInjectionsGlobal() {
                               color: "#94a3b8",
                               cursor: "pointer",
                               padding: 4,
+                              display: "flex",
                             }}
                             title="Delete order"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>
@@ -718,172 +671,103 @@ export function CharmInjectionsGlobal() {
             </tbody>
           </table>
         ) : (
-          /* =========================================================================
-             VACCINE ORDERS TABLE (Frame 0027)
-             Columns: Patient | Vaccine Name | Ordered On | Ordered By | Order Status | Actions
-             ========================================================================= */
+          /* ── Vaccine table ── */
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
             <thead>
-              <tr style={{ background: "#f8fafc", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "22%" }}>Patient</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "32%" }}>Vaccine Name</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "14%" }}>Ordered On</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "16%" }}>Ordered By</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "12%" }}>Order Status</th>
-                <th style={{ padding: "10px 16px", fontWeight: 600, width: "10%", textAlign: "right" }}>Actions</th>
+              <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
+                <th style={{ ...TH, width: "20%" }}>Patient</th>
+                <th style={{ ...TH, width: "30%" }}>Vaccine</th>
+                <th style={{ ...TH, width: "13%" }}>Route &amp; site</th>
+                <th style={{ ...TH, width: "13%" }}>Ordered</th>
+                <th style={{ ...TH, width: "14%" }}>Ordered by</th>
+                <th style={{ ...TH, width: "10%" }}>Status</th>
+                <th style={{ ...TH, width: "8%", textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredVaccines.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: "48px 16px", textAlign: "center", color: "#64748b" }}>
-                    No data available
+                  <td colSpan={7} style={{ padding: "32px 16px", textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+                    Loading…
+                  </td>
+                </tr>
+              ) : filteredVaccines.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: "40px 16px", textAlign: "center", color: "#64748b", fontSize: 13 }}>
+                    No vaccine orders match the current filters.
                   </td>
                 </tr>
               ) : (
                 filteredVaccines.map((vac) => {
                   const isOrdered = vac.status === "ordered" || vac.status === "pending";
-                  const isAdministered = vac.status === "administered" || vac.status === "completed";
                   return (
                     <tr
                       key={vac.id}
-                      style={{
-                        borderBottom: "1px solid #f1f5f9",
-                        transition: "background 0.15s ease",
-                      }}
+                      style={{ borderBottom: "1px solid #f1f5f9" }}
                       onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
                       onMouseLeave={(e) => (e.currentTarget.style.background = "#ffffff")}
                     >
-                      {/* Patient */}
-                      <td style={{ padding: "12px 16px" }}>
+                      <td style={TD}>
                         <button
                           type="button"
                           onClick={() => navigate(`/patients/${vac.patient_id}`)}
                           style={{
                             background: "transparent",
                             border: "none",
-                            color: "#00838f",
+                            color: "#0B6E75",
                             fontWeight: 600,
                             padding: 0,
                             cursor: "pointer",
-                            textAlign: "left",
                             fontSize: 13,
+                            textAlign: "left",
                           }}
                         >
-                          {vac.patient_name || "Unknown Patient"}
+                          {vac.patient_name || "Unknown patient"}
                         </button>
                         {vac.patient_mrn && (
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                            [{vac.patient_mrn}]
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2, whiteSpace: "nowrap", ...MONO }}>
+                            {vac.patient_mrn}
                           </div>
                         )}
                       </td>
-
-                      {/* Vaccine Name */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ fontWeight: 600, color: "#0f172a" }}>
-                          {vac.vaccine_name || vac.name}
-                        </div>
-                        <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
-                          {[
-                            vac.dose,
-                            vac.route,
-                            vac.site,
-                            vac.series_number ? `Dose #${vac.series_number}` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                      <td style={TD}>
+                        <div style={{ fontWeight: 600, color: "#0f172a" }}>{vac.vaccine_name || vac.name}</div>
+                        <div style={{ fontSize: 12, color: "#475569", marginTop: 2, ...NUMERIC }}>
+                          {[vac.dose, vac.series_number ? `Dose #${vac.series_number}` : null].filter(Boolean).join(" · ")}
                         </div>
                         {vac.notes && (
-                          <div style={{ fontSize: 11, color: "#0284c7", marginTop: 3 }}>
-                            Note: {vac.notes}
-                          </div>
+                          <div style={{ fontSize: 11, color: "#0369a1", marginTop: 3 }}>{vac.notes}</div>
                         )}
                       </td>
-
-                      {/* Ordered On */}
-                      <td style={{ padding: "12px 16px", color: "#334155" }}>
+                      <td style={TD}>
+                        {vac.route && <RoutePill route={vac.route} />}
+                        {vac.site && <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>{vac.site}</div>}
+                      </td>
+                      <td style={{ ...TD, ...NUMERIC, color: "#334155", whiteSpace: "nowrap" }}>
                         {formatDate(vac.created_at || vac.administered_at)}
                       </td>
-
-                      {/* Ordered By */}
-                      <td style={{ padding: "12px 16px", color: "#334155" }}>
+                      <td style={{ ...TD, color: "#334155" }}>
                         {vac.ordered_by_name || vac.administered_by_name || "Dr. Ramasamy S"}
                       </td>
-
-                      {/* Order Status */}
-                      <td style={{ padding: "12px 16px" }}>
-                        {isAdministered ? (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#ecfdf5",
-                              color: "#059669",
-                              border: "1px solid #a7f3d0",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Check size={11} /> Administered
-                          </span>
-                        ) : isOrdered ? (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#fffbeb",
-                              color: "#d97706",
-                              border: "1px solid #fde68a",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Clock size={11} /> Ordered
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              background: "#f1f5f9",
-                              color: "#64748b",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 12,
-                              padding: "2px 9px",
-                              fontSize: 11,
-                              fontWeight: 500,
-                            }}
-                          >
-                            {vac.status}
-                          </span>
-                        )}
+                      <td style={TD}>
+                        <StatusPill status={vac.status} />
                       </td>
-
-                      {/* Actions */}
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                      <td style={{ ...TD, textAlign: "right" }}>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                           {isOrdered && (
                             <button
                               type="button"
                               onClick={() => setAdministerModal({ open: true, item: vac, type: "vaccine" })}
                               style={{
-                                background: "#00838f",
-                                color: "#ffffff",
-                                border: "none",
-                                borderRadius: 3,
-                                padding: "4px 8px",
+                                background: "transparent",
+                                color: "#0B6E75",
+                                border: "1px solid #0B6E75",
+                                borderRadius: 4,
+                                padding: "3px 8px",
                                 fontSize: 11,
                                 fontWeight: 600,
                                 cursor: "pointer",
                               }}
-                              title="Administer vaccine"
                             >
                               Administer
                             </button>
@@ -897,10 +781,11 @@ export function CharmInjectionsGlobal() {
                               color: "#94a3b8",
                               cursor: "pointer",
                               padding: 4,
+                              display: "flex",
                             }}
                             title="Delete order"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>
@@ -911,9 +796,10 @@ export function CharmInjectionsGlobal() {
             </tbody>
           </table>
         )}
+        </div>
       </div>
 
-      {/* 4. ADD INJECTION ORDER MODAL */}
+      {/* ── Modals ── */}
       {addInjectionModal && (
         <AddInjectionOrderModal
           patients={patients}
@@ -928,7 +814,6 @@ export function CharmInjectionsGlobal() {
         />
       )}
 
-      {/* 5. ADD VACCINE ORDER MODAL */}
       {addVaccineModal && (
         <AddVaccineOrderModal
           patients={patients}
@@ -943,7 +828,6 @@ export function CharmInjectionsGlobal() {
         />
       )}
 
-      {/* 6. ADMINISTER MODAL */}
       {administerModal.open && administerModal.item && (
         <AdministerRecordModal
           item={administerModal.item}
@@ -963,7 +847,91 @@ export function CharmInjectionsGlobal() {
 }
 
 // =============================================================================
-// ADD INJECTION ORDER MODAL COMPONENT
+// MODAL SHELL — shared backdrop + card
+// =============================================================================
+function ModalShell({
+  title,
+  maxWidth = 680,
+  onClose,
+  children,
+}: {
+  title: string;
+  maxWidth?: number;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        backgroundColor: "rgba(15, 23, 42, 0.45)",
+        backdropFilter: "blur(2px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 9999,
+        padding: 16,
+      }}
+    >
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: 6,
+          width: "100%",
+          maxWidth,
+          border: "1px solid #e2e8f0",
+          overflow: "hidden",
+          maxHeight: "90vh",
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{
+            padding: "12px 20px",
+            borderBottom: "1px solid #e2e8f0",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            background: "#0B6E75",
+            color: "#ffffff",
+          }}
+        >
+          <span style={{ fontSize: 14, fontWeight: 600 }}>{title}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ background: "transparent", border: "none", color: "#ffffff", cursor: "pointer", padding: 4, display: "flex" }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Shared form field styles
+const LABEL: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 };
+const INPUT: React.CSSProperties = {
+  width: "100%",
+  height: 34,
+  padding: "0 10px",
+  borderRadius: 4,
+  border: "1px solid #cbd5e1",
+  fontSize: 13,
+  color: "#1e293b",
+  background: "#ffffff",
+  boxSizing: "border-box",
+};
+const SELECT: React.CSSProperties = { ...INPUT };
+
+// =============================================================================
+// ADD INJECTION ORDER MODAL
 // =============================================================================
 function AddInjectionOrderModal({
   patients,
@@ -991,7 +959,7 @@ function AddInjectionOrderModal({
   const [status, setStatus] = useState<string>("ordered");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const applyPreset = async (preset: typeof INJECTION_PRESETS[0]) => {
+  const applyPreset = async (preset: (typeof INJECTION_PRESETS)[0]) => {
     setDrugName(preset.name);
     setDose(preset.dose);
     setRoute(preset.route);
@@ -1006,8 +974,7 @@ function AddInjectionOrderModal({
       const match = (data || []).find(
         (c) => c.name.toLowerCase() === preset.name.toLowerCase() || c.name.toLowerCase().startsWith(prefix.toLowerCase())
       );
-      if (match) setCatalogueId(match.id);
-      else setCatalogueId(null);
+      setCatalogueId(match ? match.id : null);
     } catch {
       setCatalogueId(null);
     }
@@ -1015,14 +982,8 @@ function AddInjectionOrderModal({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientId) {
-      alert("Please select a patient.");
-      return;
-    }
-    if (!drugName.trim()) {
-      alert("Please enter drug name.");
-      return;
-    }
+    if (!patientId) { alert("Please select a patient."); return; }
+    if (!drugName.trim()) { alert("Please enter drug name."); return; }
     setSubmitting(true);
     try {
       try {
@@ -1039,7 +1000,6 @@ function AddInjectionOrderModal({
           status: status || "ordered",
         });
       } catch {
-        // Fallback to records/injections if orders endpoint fails
         await api("/records/injections", "POST", {
           patient_id: patientId,
           catalogue_id: catalogueId || null,
@@ -1064,345 +1024,167 @@ function AddInjectionOrderModal({
     }
   };
 
-  return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.45)",
-        backdropFilter: "blur(2px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 9999,
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 8,
-          width: "100%",
-          maxWidth: 680,
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-          overflow: "hidden",
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* Modal Header */}
-        <div
-          style={{
-            padding: "14px 20px",
-            background: "#00838f",
-            color: "#ffffff",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Syringe size={18} />
-            <span style={{ fontSize: 15, fontWeight: 600 }}>Add Injection Order</span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#ffffff",
-              cursor: "pointer",
-              padding: 4,
-            }}
-          >
-            <X size={18} />
-          </button>
-        </div>
+  const { label: routeLbl } = routeLabel(route);
 
-        {/* Modal Body */}
-        <form onSubmit={handleSave} style={{ padding: "18px 22px", overflowY: "auto", flex: 1 }}>
-          {/* Presets */}
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", marginBottom: 6, textTransform: "uppercase" }}>
-              Quick Presets (Formulary)
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {INJECTION_PRESETS.map((p) => (
+  return (
+    <ModalShell title="Add injection order" maxWidth={680} onClose={onClose}>
+      <form onSubmit={handleSave} style={{ padding: "16px 20px", overflowY: "auto", flex: 1 }}>
+        {/* Formulary presets */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: "#64748b", marginBottom: 8 }}>
+            Formulary quick-select
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {INJECTION_PRESETS.map((p) => {
+              const { label: rLabel, color, bg, border } = routeLabel(p.route);
+              const active = drugName === p.name;
+              return (
                 <button
                   key={p.name}
                   type="button"
                   onClick={() => applyPreset(p)}
                   style={{
-                    background: drugName === p.name ? "#e0f2fe" : "#f1f5f9",
-                    color: drugName === p.name ? "#0284c7" : "#334155",
-                    border: drugName === p.name ? "1px solid #7dd3fc" : "1px solid #cbd5e1",
+                    background: active ? "#e0f7fa" : "#f1f5f9",
+                    color: active ? "#0B6E75" : "#334155",
+                    border: active ? "1px solid #0B6E75" : "1px solid #cbd5e1",
                     borderRadius: 4,
-                    padding: "4px 8px",
-                    fontSize: 11,
-                    fontWeight: 500,
+                    padding: "4px 10px",
+                    fontSize: 12,
+                    fontWeight: active ? 600 : 500,
                     cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
                   }}
                 >
-                  {p.name.split(" ")[0]} ({p.dose})
+                  <span>{p.name.split(" ")[0]}</span>
+                  <span
+                    style={{
+                      background: bg,
+                      color,
+                      border: `1px solid ${border}`,
+                      borderRadius: 3,
+                      padding: "0 5px",
+                      fontSize: 10,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {rLabel}
+                  </span>
+                  <span style={{ color: "#64748b", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>{p.dose}</span>
                 </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Patient *</label>
+            <select value={patientId} onChange={(e) => setPatientId(e.target.value)} required style={SELECT}>
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} {p.mrn ? `[${p.mrn}]` : ""}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            {/* Patient Select */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Patient *
-              </label>
-              <select
-                value={patientId}
-                onChange={(e) => setPatientId(e.target.value)}
-                required
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} {p.mrn ? `[${p.mrn}]` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Drug Name */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Drug Name *
-              </label>
-              <InjectionAutocomplete
-                value={drugName}
-                catalogueId={catalogueId}
-                onChangeText={(text) => {
-                  setDrugName(text);
-                  setCatalogueId(null);
-                }}
-                onSelect={(item) => {
-                  setDrugName(item.name);
-                  setCatalogueId(item.id);
-                }}
-                required
-                placeholder="Search or select injection from master catalogue (e.g. Deform 20ml, Lasix, Clexane)..."
-              />
-            </div>
-
-            {/* Dosage */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Dosage
-              </label>
-              <input
-                type="text"
-                value={dose}
-                onChange={(e) => setDose(e.target.value)}
-                placeholder="e.g. 2.0 ml"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Route */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Route
-              </label>
-              <select
-                value={route}
-                onChange={(e) => setRoute(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                <option value="Intravenous">Intravenous</option>
-                <option value="Subcutaneous">Subcutaneous</option>
-                <option value="Intramuscular">Intramuscular</option>
-              </select>
-            </div>
-
-            {/* Site */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Site
-              </label>
-              <input
-                type="text"
-                value={site}
-                onChange={(e) => setSite(e.target.value)}
-                placeholder="e.g. Basilic Vein - RH"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Frequency */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Frequency
-              </label>
-              <input
-                type="text"
-                value={frequency}
-                onChange={(e) => setFrequency(e.target.value)}
-                placeholder="e.g. Once"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Note to Nurse */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Note to Nurse
-              </label>
-              <input
-                type="text"
-                value={nurseNotes}
-                onChange={(e) => setNurseNotes(e.target.value)}
-                placeholder="e.g. Start Immediate"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Comments */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Comments
-              </label>
-              <textarea
-                value={comments}
-                onChange={(e) => setComments(e.target.value)}
-                rows={2}
-                placeholder="Follow-up instructions or administration precautions"
-                style={{
-                  width: "100%",
-                  padding: "8px 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Order Status */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Order Status
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                <option value="ordered">Ordered (Pending)</option>
-                <option value="administered">Administered Immediately</option>
-              </select>
-            </div>
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Drug name *</label>
+            <InjectionAutocomplete
+              value={drugName}
+              catalogueId={catalogueId}
+              onChangeText={(text) => { setDrugName(text); setCatalogueId(null); }}
+              onSelect={(item) => { setDrugName(item.name); setCatalogueId(item.id); }}
+              required
+              placeholder="Search formulary (Lasix, Clexane, Orofer FCM, Heparin…)"
+            />
           </div>
 
-          {/* Modal Footer */}
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 14,
-              borderTop: "1px solid #e2e8f0",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-            }}
+          <div>
+            <label style={LABEL}>Dosage</label>
+            <input type="text" value={dose} onChange={(e) => setDose(e.target.value)} placeholder="e.g. 2.0 ml" style={{ ...INPUT, fontVariantNumeric: "tabular-nums" }} />
+          </div>
+
+          <div>
+            <label style={LABEL}>Route</label>
+            <select value={route} onChange={(e) => setRoute(e.target.value)} style={SELECT}>
+              <option value="Intravenous">Intravenous (IV)</option>
+              <option value="Subcutaneous">Subcutaneous (SC)</option>
+              <option value="Intramuscular">Intramuscular (IM)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={LABEL}>Injection site</label>
+            <input type="text" value={site} onChange={(e) => setSite(e.target.value)} placeholder="e.g. Basilic Vein - RH" style={INPUT} />
+          </div>
+
+          <div>
+            <label style={LABEL}>Frequency</label>
+            <input type="text" value={frequency} onChange={(e) => setFrequency(e.target.value)} placeholder="e.g. Once" style={INPUT} />
+          </div>
+
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Note to nurse</label>
+            <input type="text" value={nurseNotes} onChange={(e) => setNurseNotes(e.target.value)} placeholder="e.g. Start Immediate" style={INPUT} />
+          </div>
+
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Comments</label>
+            <textarea
+              value={comments}
+              onChange={(e) => setComments(e.target.value)}
+              rows={2}
+              placeholder="Follow-up instructions or administration precautions"
+              style={{ ...INPUT, height: "auto", padding: "7px 10px", resize: "vertical" }}
+            />
+          </div>
+
+          <div>
+            <label style={LABEL}>Order status</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} style={SELECT}>
+              <option value="ordered">Ordered (pending)</option>
+              <option value="administered">Administered immediately</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div
+          style={{
+            marginTop: 20,
+            paddingTop: 12,
+            borderTop: "1px solid #e2e8f0",
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: 8,
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 4, padding: "7px 16px", fontSize: 13, fontWeight: 500, color: "#475569", cursor: "pointer" }}
           >
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              style={{
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 4,
-                padding: "7px 16px",
-                fontSize: 13,
-                fontWeight: 500,
-                color: "#475569",
-                cursor: "pointer",
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="charm-btn-teal"
-              disabled={submitting}
-              style={{
-                backgroundColor: "#00838f",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: 4,
-                padding: "7px 18px",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {submitting ? "Saving..." : "Save Order"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{ backgroundColor: "#0B6E75", color: "#ffffff", border: "none", borderRadius: 4, padding: "7px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+          >
+            {submitting ? "Saving…" : "Save order"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }
 
 // =============================================================================
-// ADD VACCINE ORDER MODAL COMPONENT
+// ADD VACCINE ORDER MODAL
 // =============================================================================
 function AddVaccineOrderModal({
   patients,
@@ -1428,7 +1210,7 @@ function AddVaccineOrderModal({
   const [status, setStatus] = useState<string>("ordered");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const applyPreset = (p: typeof VACCINE_PRESETS[0]) => {
+  const applyPreset = (p: (typeof VACCINE_PRESETS)[0]) => {
     setVaccineName(p.name);
     setCvxCode(p.cvx);
     setDose(p.dose);
@@ -1440,14 +1222,8 @@ function AddVaccineOrderModal({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientId) {
-      alert("Please select a patient.");
-      return;
-    }
-    if (!vaccineName.trim()) {
-      alert("Please enter vaccine name.");
-      return;
-    }
+    if (!patientId) { alert("Please select a patient."); return; }
+    if (!vaccineName.trim()) { alert("Please enter vaccine name."); return; }
     setSubmitting(true);
     try {
       await api("/records/vaccines", "POST", {
@@ -1459,7 +1235,7 @@ function AddVaccineOrderModal({
         site: site.trim(),
         series_number: seriesNumber || 1,
         notes: notes.trim(),
-        status: status,
+        status,
       });
       onSuccess();
     } catch (err: any) {
@@ -1471,340 +1247,133 @@ function AddVaccineOrderModal({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.45)",
-        backdropFilter: "blur(2px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 9999,
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 8,
-          width: "100%",
-          maxWidth: 680,
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-          overflow: "hidden",
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* Modal Header */}
-        <div
-          style={{
-            padding: "14px 20px",
-            background: "#00838f",
-            color: "#ffffff",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Shield size={18} />
-            <span style={{ fontSize: 15, fontWeight: 600 }}>Add Vaccine Order</span>
+    <ModalShell title="Add vaccine order" maxWidth={680} onClose={onClose}>
+      <form onSubmit={handleSave} style={{ padding: "16px 20px", overflowY: "auto", flex: 1 }}>
+        {/* Immunization presets */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: "#64748b", marginBottom: 8 }}>
+            Common immunizations
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#ffffff",
-              cursor: "pointer",
-              padding: 4,
-            }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <form onSubmit={handleSave} style={{ padding: "18px 22px", overflowY: "auto", flex: 1 }}>
-          {/* Quick Presets */}
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", marginBottom: 6, textTransform: "uppercase" }}>
-              Common Immunizations
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {VACCINE_PRESETS.map((p) => (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {VACCINE_PRESETS.map((p) => {
+              const active = vaccineName === p.name;
+              return (
                 <button
                   key={p.name}
                   type="button"
                   onClick={() => applyPreset(p)}
                   style={{
-                    background: vaccineName === p.name ? "#e0f2fe" : "#f1f5f9",
-                    color: vaccineName === p.name ? "#0284c7" : "#334155",
-                    border: vaccineName === p.name ? "1px solid #7dd3fc" : "1px solid #cbd5e1",
+                    background: active ? "#e0f7fa" : "#f1f5f9",
+                    color: active ? "#0B6E75" : "#334155",
+                    border: active ? "1px solid #0B6E75" : "1px solid #cbd5e1",
                     borderRadius: 4,
-                    padding: "4px 8px",
-                    fontSize: 11,
-                    fontWeight: 500,
+                    padding: "4px 10px",
+                    fontSize: 12,
+                    fontWeight: active ? 600 : 500,
                     cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
                   }}
                 >
-                  {p.name.split(" ")[0]} ({p.dose})
+                  <Shield size={11} strokeWidth={2} />
+                  <span>{p.name.split(" ")[0]}</span>
+                  <span style={{ color: "#64748b", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>{p.dose}</span>
                 </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Patient *</label>
+            <select value={patientId} onChange={(e) => setPatientId(e.target.value)} required style={SELECT}>
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} {p.mrn ? `[${p.mrn}]` : ""}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-            {/* Patient */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Patient *
-              </label>
-              <select
-                value={patientId}
-                onChange={(e) => setPatientId(e.target.value)}
-                required
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} {p.mrn ? `[${p.mrn}]` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Vaccine Name */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Vaccine Name *
-              </label>
-              <input
-                type="text"
-                value={vaccineName}
-                onChange={(e) => setVaccineName(e.target.value)}
-                required
-                placeholder="e.g. Influenza Vaccine (Quadrivalent)"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* CVX Code */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                CVX Code
-              </label>
-              <input
-                type="text"
-                value={cvxCode}
-                onChange={(e) => setCvxCode(e.target.value)}
-                placeholder="e.g. 141"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Dose */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Dose
-              </label>
-              <input
-                type="text"
-                value={dose}
-                onChange={(e) => setDose(e.target.value)}
-                placeholder="e.g. 0.5 mL"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Route */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Route
-              </label>
-              <select
-                value={route}
-                onChange={(e) => setRoute(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                <option value="Intramuscular">Intramuscular</option>
-                <option value="Subcutaneous">Subcutaneous</option>
-              </select>
-            </div>
-
-            {/* Site */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Site
-              </label>
-              <input
-                type="text"
-                value={site}
-                onChange={(e) => setSite(e.target.value)}
-                placeholder="e.g. Right Deltoid"
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Series Number */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Series / Dose #
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={seriesNumber}
-                onChange={(e) => setSeriesNumber(parseInt(e.target.value) || 1)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            {/* Status */}
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Order Status
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                <option value="ordered">Ordered (Pending)</option>
-                <option value="administered">Administered Immediately</option>
-              </select>
-            </div>
-
-            {/* Notes */}
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#334155", marginBottom: 4 }}>
-                Clinical Notes
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-                placeholder="Vaccination precautions or protocol justification"
-                style={{
-                  width: "100%",
-                  padding: "8px 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Vaccine name *</label>
+            <input
+              type="text"
+              value={vaccineName}
+              onChange={(e) => setVaccineName(e.target.value)}
+              required
+              placeholder="e.g. Influenza Vaccine (Quadrivalent)"
+              style={INPUT}
+            />
           </div>
 
-          {/* Modal Footer */}
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 14,
-              borderTop: "1px solid #e2e8f0",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-            }}
-          >
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              style={{
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 4,
-                padding: "7px 16px",
-                fontSize: 13,
-                fontWeight: 500,
-                color: "#475569",
-                cursor: "pointer",
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="charm-btn-teal"
-              disabled={submitting}
-              style={{
-                backgroundColor: "#00838f",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: 4,
-                padding: "7px 18px",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {submitting ? "Saving..." : "Save Order"}
-            </button>
+          <div>
+            <label style={LABEL}>CVX code</label>
+            <input type="text" value={cvxCode} onChange={(e) => setCvxCode(e.target.value)} placeholder="e.g. 141" style={{ ...INPUT, ...MONO }} />
           </div>
-        </form>
-      </div>
-    </div>
+
+          <div>
+            <label style={LABEL}>Dose</label>
+            <input type="text" value={dose} onChange={(e) => setDose(e.target.value)} placeholder="e.g. 0.5 mL" style={{ ...INPUT, fontVariantNumeric: "tabular-nums" }} />
+          </div>
+
+          <div>
+            <label style={LABEL}>Route</label>
+            <select value={route} onChange={(e) => setRoute(e.target.value)} style={SELECT}>
+              <option value="Intramuscular">Intramuscular (IM)</option>
+              <option value="Subcutaneous">Subcutaneous (SC)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={LABEL}>Injection site</label>
+            <input type="text" value={site} onChange={(e) => setSite(e.target.value)} placeholder="e.g. Right Deltoid" style={INPUT} />
+          </div>
+
+          <div>
+            <label style={LABEL}>Series / Dose #</label>
+            <input
+              type="number"
+              min={1}
+              max={5}
+              value={seriesNumber}
+              onChange={(e) => setSeriesNumber(parseInt(e.target.value) || 1)}
+              style={{ ...INPUT, fontVariantNumeric: "tabular-nums" }}
+            />
+          </div>
+
+          <div>
+            <label style={LABEL}>Order status</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} style={SELECT}>
+              <option value="ordered">Ordered (pending)</option>
+              <option value="administered">Administered immediately</option>
+            </select>
+          </div>
+
+          <div style={{ gridColumn: "span 2" }}>
+            <label style={LABEL}>Clinical notes</label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Vaccination precautions or protocol justification"
+              style={{ ...INPUT, height: "auto", padding: "7px 10px", resize: "vertical" }}
+            />
+          </div>
+        </div>
+
+        <div style={{ marginTop: 20, paddingTop: 12, borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <button type="button" onClick={onClose} disabled={submitting} style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 4, padding: "7px 16px", fontSize: 13, fontWeight: 500, color: "#475569", cursor: "pointer" }}>
+            Cancel
+          </button>
+          <button type="submit" disabled={submitting} style={{ backgroundColor: "#0B6E75", color: "#ffffff", border: "none", borderRadius: 4, padding: "7px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            {submitting ? "Saving…" : "Save order"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }
 
@@ -1827,8 +1396,12 @@ function AdministerRecordModal({
   onSuccess: () => void;
 }) {
   const [lotNumber, setLotNumber] = useState<string>("LOT-" + Math.floor(100000 + Math.random() * 900000));
+  const [expiryDate, setExpiryDate] = useState<string>("");
+  const [adminSite, setAdminSite] = useState<string>(item.site || "");
   const [adminBy, setAdminBy] = useState<string>(user?.id || staff[0]?.id || "");
   const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const { label: rLabel } = routeLabel(item.route || "");
 
   const handleAdminister = async () => {
     setSubmitting(true);
@@ -1842,19 +1415,17 @@ function AdministerRecordModal({
           dose: item.dose || item.dosage || "",
           dosage: item.dosage || item.dose || "",
           route: item.route || "Subcutaneous (SC)",
-          site: item.site || "Deltoid - Left",
+          site: adminSite || item.site || "Deltoid - Left",
           lot_number: lotNumber,
+          expiration_date: expiryDate || null,
           administered_by: adminBy,
           administered_at: new Date().toISOString(),
           nurse_notes: item.nurse_notes || item.nurse_note || "",
           comments: item.comments || "",
           status: "administered",
         });
-        await api(`/injections/orders/${item.id}`, "PATCH", {
-          status: "completed",
-        });
+        await api(`/injections/orders/${item.id}`, "PATCH", { status: "completed" });
       } else {
-        // update status via api
         await api(`/records/${type === "injection" ? "injections" : "vaccines"}/${item.id}/status`, "PATCH", {
           status: "administered",
         });
@@ -1869,149 +1440,101 @@ function AdministerRecordModal({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.45)",
-        backdropFilter: "blur(2px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 9999,
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 8,
-          width: "100%",
-          maxWidth: 480,
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-          overflow: "hidden",
-        }}
-      >
+    <ModalShell title="Record administration" maxWidth={480} onClose={onClose}>
+      <div style={{ padding: "16px 20px" }}>
+        {/* Drug summary */}
         <div
           style={{
-            padding: "14px 20px",
-            background: "#00838f",
-            color: "#ffffff",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: 4,
+            padding: "10px 14px",
+            marginBottom: 16,
           }}
         >
-          <div style={{ fontSize: 15, fontWeight: 600 }}>Record Administration</div>
+          <div style={{ fontWeight: 600, color: "#0f172a", fontSize: 14 }}>{item.name || item.vaccine_name}</div>
+          <div style={{ fontSize: 12, color: "#475569", marginTop: 4, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {item.dose && <span style={NUMERIC}>{item.dose}</span>}
+            {item.route && (
+              <>
+                <span style={{ color: "#cbd5e1" }}>·</span>
+                <RoutePill route={item.route} />
+              </>
+            )}
+            {item.site && (
+              <>
+                <span style={{ color: "#cbd5e1" }}>·</span>
+                <span>{item.site}</span>
+              </>
+            )}
+          </div>
+          <div style={{ fontSize: 12, color: "#334155", marginTop: 6 }}>
+            Patient: <strong>{item.patient_name || "Patient"}</strong>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {/* Lot number */}
+          <div>
+            <label style={LABEL}>Lot number</label>
+            <input
+              type="text"
+              value={lotNumber}
+              onChange={(e) => setLotNumber(e.target.value)}
+              style={{ ...INPUT, ...MONO }}
+            />
+          </div>
+
+          {/* Expiry date */}
+          <div>
+            <label style={LABEL}>Expiry date</label>
+            <input
+              type="date"
+              value={expiryDate}
+              onChange={(e) => setExpiryDate(e.target.value)}
+              style={INPUT}
+            />
+          </div>
+
+          {/* Administration site */}
+          <div>
+            <label style={LABEL}>Administration site</label>
+            <input
+              type="text"
+              value={adminSite}
+              onChange={(e) => setAdminSite(e.target.value)}
+              placeholder="e.g. Abdomen lower left"
+              style={INPUT}
+            />
+          </div>
+
+          {/* Administered by */}
+          <div>
+            <label style={LABEL}>Administered by</label>
+            <select value={adminBy} onChange={(e) => setAdminBy(e.target.value)} style={SELECT}>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 20, paddingTop: 12, borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <button type="button" onClick={onClose} disabled={submitting} style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 4, padding: "7px 16px", fontSize: 13, fontWeight: 500, color: "#475569", cursor: "pointer" }}>
+            Cancel
+          </button>
           <button
             type="button"
-            onClick={onClose}
-            style={{ background: "transparent", border: "none", color: "#ffffff", cursor: "pointer" }}
+            onClick={handleAdminister}
+            disabled={submitting}
+            style={{ backgroundColor: "#0B6E75", color: "#ffffff", border: "none", borderRadius: 4, padding: "7px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
           >
-            <X size={18} />
+            {submitting ? "Recording…" : "Confirm administration"}
           </button>
         </div>
-
-        <div style={{ padding: 20 }}>
-          <p style={{ margin: "0 0 14px", fontSize: 13, color: "#334155" }}>
-            Confirm administration of <strong>{item.name || item.vaccine_name}</strong> for{" "}
-            <strong>{item.patient_name || "Patient"}</strong>.
-          </p>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
-                Lot Number
-              </label>
-              <input
-                type="text"
-                value={lotNumber}
-                onChange={(e) => setLotNumber(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
-                Administered By
-              </label>
-              <select
-                value={adminBy}
-                onChange={(e) => setAdminBy(e.target.value)}
-                style={{
-                  width: "100%",
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 4,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 13,
-                }}
-              >
-                {staff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 14,
-              borderTop: "1px solid #e2e8f0",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-            }}
-          >
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              style={{
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 4,
-                padding: "7px 16px",
-                fontSize: 13,
-                fontWeight: 500,
-                color: "#475569",
-                cursor: "pointer",
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="charm-btn-teal"
-              disabled={submitting}
-              onClick={handleAdminister}
-              style={{
-                backgroundColor: "#00838f",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: 4,
-                padding: "7px 18px",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {submitting ? "Recording..." : "Confirm Administration"}
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }
-

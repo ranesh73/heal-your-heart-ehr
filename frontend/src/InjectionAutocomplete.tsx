@@ -42,7 +42,7 @@ export function InjectionAutocomplete({
   onSelect,
   onChangeText,
   onChange,
-  placeholder = "Search or select injection from master catalogue (e.g. Deform 20ml, Lasix, Clexane)...",
+  placeholder = "Search injection/infusion formulary (Lasix, Clexane, Orofer FCM, Heparin…)",
   required = false,
   disabled = false,
   id = "injection-autocomplete-input",

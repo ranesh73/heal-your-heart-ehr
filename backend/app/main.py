@@ -58,11 +58,11 @@ async def headers(request:Request,call_next):
     )
     if is_doc_stream:
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *; connect-src 'self' *; frame-ancestors 'self' *; object-src 'self' data: blob: *; base-uri 'self'; form-action 'self'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *; connect-src 'self' *; frame-ancestors 'self'; object-src 'self' data: blob: *; base-uri 'self'; form-action 'self'"
         response.headers['Cache-Control'] = 'private, max-age=3600'
     else:
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self' *; object-src 'none'; base-uri 'self'; form-action 'self'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     return response
 
 

@@ -1,4 +1,21 @@
 import { useEffect, useState, useRef } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { CharmChartNotesGlobal } from "./charmChartNotesGlobal";
 import { EncounterSoapWorkspace } from "./EncounterSoapWorkspace";
 import {
@@ -173,7 +190,40 @@ export function PatientsPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
+  const [openRowMenuId, setOpenRowMenuId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [busyPatientId, setBusyPatientId] = useState<string | null>(null);
   const qrdaInputRef = useRef<HTMLInputElement>(null);
+
+  const handleToggleActive = async (p: Row) => {
+    setOpenRowMenuId(null);
+    setBusyPatientId(p.id);
+    try {
+      await api(`/patients/${p.id}/status`, "PATCH", { active: !p.active });
+      notify(p.active ? `${p.name} marked inactive.` : `${p.name} restored to active.`);
+      refetch();
+    } catch (err: any) {
+      notify(err?.message || "Failed to update patient status.");
+    } finally {
+      setBusyPatientId(null);
+    }
+  };
+
+  const confirmDeletePatient = async () => {
+    if (!deleteTarget) return;
+    const p = deleteTarget;
+    setDeleteTarget(null);
+    setBusyPatientId(p.id);
+    try {
+      await api(`/patients/${p.id}`, "DELETE");
+      notify(`${p.name} deleted.`);
+      refetch();
+    } catch (err: any) {
+      notify(err?.message || "Cannot delete patient with linked records; mark inactive instead.");
+    } finally {
+      setBusyPatientId(null);
+    }
+  };
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["directory", branch, q, offset, showInactive],
@@ -206,35 +256,30 @@ export function PatientsPage() {
     <>
       <div className="charm-patients-header-row">
         <div>
-          <div className="eyebrow">PATIENT WORKSPACE</div>
-          <h2 className="charm-patients-title">
-            {showInactive ? "Inactive Patients" : "Patients"}
-          </h2>
-          <p className="muted" style={{ margin: "2px 0 0 0", fontSize: 13 }}>
-            {showInactive
-              ? "Viewing deactivated or archived patient records."
-              : "Find a patient. Pick up their care where it left off."}
-          </p>
+          <h1 style={{ fontSize: "21px", fontWeight: 600, letterSpacing: 0, color: "#0f172a", margin: 0 }}>
+            {showInactive ? "Inactive patients" : "Patients"}
+          </h1>
         </div>
 
         {["reception", "doctor", "admin"].includes(user.role) && (
           <div className="charm-patients-header-actions">
             <button
               type="button"
-              className="charm-btn-patient-add"
               onClick={() => setViewMode("add")}
+              style={{ borderRadius: "4px" }}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
             >
-              <Plus size={16} style={{ marginRight: 4 }} />
-              Patient
+              <Plus size={15} />
+              <span>Add patient</span>
             </button>
             <div className="charm-more-actions-container">
               <button
                 type="button"
                 className="charm-btn-more-dots"
-                title="More Actions"
+                title="More actions"
                 onClick={() => setShowMoreActions(!showMoreActions)}
               >
-                <MoreHorizontal size={18} />
+                <MoreHorizontal size={16} />
               </button>
               {showMoreActions && (
                 <div className="charm-dropdown-menu">
@@ -246,7 +291,7 @@ export function PatientsPage() {
                       setShowImport(true);
                     }}
                   >
-                    Import Patients
+                    Import patients
                   </button>
                   <button
                     type="button"
@@ -256,7 +301,7 @@ export function PatientsPage() {
                       qrdaInputRef.current?.click();
                     }}
                   >
-                    Import Patients in QRDA I Format
+                    Import QRDA I format
                   </button>
                   <div className="charm-dropdown-divider" />
                   <button
@@ -268,7 +313,7 @@ export function PatientsPage() {
                       setOffset(0);
                     }}
                   >
-                    {showInactive ? "Show Active Patients" : "Show Inactive Patients"}
+                    {showInactive ? "Show active patients" : "Show inactive patients"}
                   </button>
                 </div>
               )}
@@ -359,7 +404,70 @@ export function PatientsPage() {
               {
                 title: "Status",
                 render: (p) => (
-                  <Badge value={p.active ? "active" : "inactive"} />
+                  <span
+                    style={{ borderRadius: "4px" }}
+                    className={`inline-block px-2 py-0.5 text-[11px] font-medium border ${p.active
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-slate-100 text-slate-600 border-slate-200"
+                      }`}
+                  >
+                    {p.active ? "Active" : "Inactive"}
+                  </span>
+                ),
+              },
+              {
+                title: "Actions",
+                render: (p) => (
+                  <div
+                    className="relative inline-flex justify-end w-full"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      disabled={busyPatientId === p.id}
+                      aria-label={`Actions for ${p.name}`}
+                      onClick={() => setOpenRowMenuId(openRowMenuId === p.id ? null : p.id)}
+                      style={{ borderRadius: "4px" }}
+                      className="h-7 w-7 inline-flex items-center justify-center border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+                    >
+                      <MoreHorizontal size={15} />
+                    </button>
+                    {openRowMenuId === p.id && (
+                      <div
+                        style={{ borderRadius: "6px" }}
+                        className="absolute right-0 top-8 z-30 w-44 bg-white border border-slate-200 shadow-md py-1 text-left"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenRowMenuId(null);
+                            navigate("/patients/" + p.id);
+                          }}
+                          className="w-full px-3 py-1.5 text-[12.5px] text-slate-700 hover:bg-slate-50 text-left cursor-pointer"
+                        >
+                          Open chart
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(p)}
+                          className="w-full px-3 py-1.5 text-[12.5px] text-slate-700 hover:bg-slate-50 text-left cursor-pointer"
+                        >
+                          {p.active ? "Mark inactive" : "Mark active"}
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenRowMenuId(null);
+                            setDeleteTarget(p);
+                          }}
+                          className="w-full px-3 py-1.5 text-[12.5px] text-rose-600 hover:bg-rose-50 text-left cursor-pointer"
+                        >
+                          Delete patient
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 ),
               },
             ]}
@@ -397,6 +505,26 @@ export function PatientsPage() {
           }}
         />
       )}
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent className="bg-white border-slate-200">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete patient record?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete {deleteTarget?.name} ({deleteTarget?.mrn}). If this patient has linked clinical records, mark them inactive instead.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeletePatient}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Delete patient
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
@@ -550,7 +678,7 @@ export function PatientHeader({
 
         <div className="charm-stat-card card-balance">
           <div className="card-balance-head">
-            <span className="card-label">Balance Due</span>
+            <span className="card-label">Balance due</span>
             <button
               type="button"
               className="card-link-btn"
@@ -686,7 +814,7 @@ export function PatientHeader({
                   onAction?.("quick-note");
                 }}
               >
-                <FileText size={14} /> + Sticky / Quick Note
+                <FileText size={14} /> Sticky / quick note
               </button>
               <button
                 type="button"

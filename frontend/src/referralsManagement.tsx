@@ -133,6 +133,43 @@ function formatDateDisplay(dStr?: string): string {
   }
 }
 
+function sanitizeHtml(dirty?: string): string {
+  if (!dirty) return "<em>No notes entered.</em>";
+  if (typeof window === "undefined" || !window.DOMParser) return dirty;
+  try {
+    const doc = new DOMParser().parseFromString(dirty, "text/html");
+    const ALLOWED_TAGS = new Set(["P", "B", "STRONG", "I", "EM", "U", "S", "BR", "UL", "OL", "LI", "SPAN", "DIV"]);
+
+    function clean(node: Node): Node | null {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.cloneNode(true);
+      }
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const el = node as HTMLElement;
+        if (!ALLOWED_TAGS.has(el.tagName)) {
+          return document.createTextNode(el.textContent || "");
+        }
+        const safeEl = document.createElement(el.tagName.toLowerCase());
+        for (const child of Array.from(el.childNodes)) {
+          const cleanedChild = clean(child);
+          if (cleanedChild) safeEl.appendChild(cleanedChild);
+        }
+        return safeEl;
+      }
+      return null;
+    }
+
+    const cleanBody = document.createElement("div");
+    for (const child of Array.from(doc.body.childNodes)) {
+      const cleaned = clean(child);
+      if (cleaned) cleanBody.appendChild(cleaned);
+    }
+    return cleanBody.innerHTML || "<em>No notes entered.</em>";
+  } catch {
+    return "<em>No notes entered.</em>";
+  }
+}
+
 // ============================================================================
 // ADD PROVIDER MODAL
 // ============================================================================
@@ -1565,7 +1602,7 @@ export function ReferralDetailCard({
               <button
                 type="button"
                 className="charm-btn-primary-orange"
-                style={{ background: "#0d9488" }}
+                style={{ background: "#0B6E75" }}
                 disabled={respSubmitting}
                 onClick={() => handleSaveResponse(true)}
               >
@@ -1604,7 +1641,7 @@ export function ReferralDetailCard({
             {/* Patient Col */}
             <div className="charm-summary-col">
               <div className="charm-summary-col-title">Patient</div>
-              <div className="charm-summary-val" style={{ fontSize: 15, fontWeight: 700, color: "#0f766e" }}>
+              <div className="charm-summary-val" style={{ fontSize: 15, fontWeight: 700, color: "#0B6E75" }}>
                 {referral.patient_name}
               </div>
               <div className="charm-summary-sub">
@@ -1686,7 +1723,7 @@ export function ReferralDetailCard({
             <div className="charm-notes-box-title">Referral Notes</div>
             <div
               className="charm-notes-box-content"
-              dangerouslySetInnerHTML={{ __html: referral.referral_notes || "<em>No notes entered.</em>" }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(referral.referral_notes) }}
             />
           </div>
 
@@ -2221,12 +2258,12 @@ export function PatientReferralsTab({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
-              <th className="py-2.5 px-5" style={{ width: "26%" }}>Referral From</th>
-              <th className="py-2.5 px-4" style={{ width: "32%" }}>Referral To &amp; Specialty</th>
-              <th className="py-2.5 px-4" style={{ width: "16%" }}>Date</th>
-              <th className="py-2.5 px-4" style={{ width: "14%" }}>Status</th>
-              <th className="py-2.5 px-5 text-right" style={{ width: "12%" }}>Actions</th>
+            <tr className="border-b border-slate-200 text-[12px] font-medium text-slate-500 normal-case tracking-normal bg-slate-50/40">
+              <th className="py-2.5 px-5 font-medium normal-case tracking-normal" style={{ width: "26%" }}>Referral from</th>
+              <th className="py-2.5 px-4 font-medium normal-case tracking-normal" style={{ width: "32%" }}>Referral to &amp; specialty</th>
+              <th className="py-2.5 px-4 font-medium normal-case tracking-normal" style={{ width: "16%" }}>Date</th>
+              <th className="py-2.5 px-4 font-medium normal-case tracking-normal" style={{ width: "14%" }}>Status</th>
+              <th className="py-2.5 px-5 font-medium normal-case tracking-normal text-right" style={{ width: "12%" }}>Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -2386,124 +2423,145 @@ export function GlobalReferralsPage() {
   }
 
   return (
-    <div className="charm-module-wrap charm-global-referrals-page">
-      {/* Header Bar with Subtabs & Add Button */}
-      <div className="charm-global-referrals-header">
-        <div className="charm-referral-tabs-left">
+    <div className="max-w-[1380px] mx-auto px-6 py-5">
+      <div className="bg-white border border-slate-200 rounded-[6px] overflow-hidden">
+        {/* Header Bar with Title, Segmented Tabs & Primary Action */}
+        <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-[21px] font-semibold text-slate-900 tracking-normal m-0">
+              Referrals
+            </h1>
+
+            <div
+              role="tablist"
+              aria-label="Referral direction"
+              className="inline-flex items-center gap-1 bg-slate-100/90 p-0.5 rounded-[4px] border border-slate-200/60"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "out"}
+                onClick={() => setTab("out")}
+                className={`h-7 px-3 rounded-[4px] text-[12px] transition-colors cursor-pointer ${
+                  tab === "out"
+                    ? "bg-white text-slate-900 font-semibold border border-slate-200/80 shadow-2xs"
+                    : "text-slate-600 font-medium hover:text-slate-900"
+                }`}
+              >
+                Referral out
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "in"}
+                onClick={() => setTab("in")}
+                className={`h-7 px-3 rounded-[4px] text-[12px] transition-colors cursor-pointer ${
+                  tab === "in"
+                    ? "bg-white text-slate-900 font-semibold border border-slate-200/80 shadow-2xs"
+                    : "text-slate-600 font-medium hover:text-slate-900"
+                }`}
+              >
+                Referral in
+              </button>
+            </div>
+          </div>
+
           <button
             type="button"
-            className={`charm-subtab-btn ${tab === "out" ? "active" : ""}`}
-            onClick={() => setTab("out")}
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
+            onClick={() => setFormOpen(true)}
           >
-            Referral Out
-          </button>
-          <button
-            type="button"
-            className={`charm-subtab-btn ${tab === "in" ? "active" : ""}`}
-            onClick={() => setTab("in")}
-          >
-            Referral In
+            {buttonLabel}
           </button>
         </div>
 
-        <button
-          type="button"
-          className="charm-btn-primary-orange charm-referral-tab-action-btn bg-[#0B6E75] hover:bg-[#09595F] text-white"
-          style={{ backgroundColor: "#0B6E75", color: "#ffffff" }}
-          onClick={() => setFormOpen(true)}
-        >
-          {buttonLabel}
-        </button>
-      </div>
+        {/* Filter Toolbar (uniform stacked labels, single row on desktop) */}
+        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_130px_145px_1.3fr] gap-2.5 items-end">
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[11.5px] font-medium text-slate-500">Referral from</label>
+            <select
+              className="h-[34px] w-full px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800"
+              value={referralFrom}
+              onChange={(e) => setReferralFrom(e.target.value)}
+            >
+              <option value="-- Select --">All providers</option>
+              {staff.map((s: Row) => (
+                <option key={s.id} value={s.name}>
+                  {s.role === "doctor" ? `Dr. ${s.name}` : s.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Filter Toolbar (matching screenshot) */}
-      <div className="charm-referral-filter-bar">
-        <div>
-          <label className="charm-field-label">Referral From</label>
-          <select
-            className="charm-input-filter"
-            value={referralFrom}
-            onChange={(e) => setReferralFrom(e.target.value)}
-          >
-            <option value="-- Select --">-- Select --</option>
-            {staff.map((s: Row) => (
-              <option key={s.id} value={s.name}>
-                {s.role === "doctor" ? `Dr. ${s.name}` : s.name}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[11.5px] font-medium text-slate-500">Referral to</label>
+            <select
+              className="h-[34px] w-full px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800"
+              value={referralTo}
+              onChange={(e) => setReferralTo(e.target.value)}
+            >
+              <option value="-- Select --">All specialists</option>
+              <option value="Dr. Pradeep Nayar G">Dr. Pradeep Nayar G</option>
+              <option value="Dr. Meenakshi A">Dr. Meenakshi A</option>
+              <option value="Dr. Madan Mohan B">Dr. Madan Mohan B</option>
+              <option value="Dr. Mohammed Abith Ali">Dr. Mohammed Abith Ali</option>
+              <option value="Dr. Ramasamy Subramanian">Dr. Ramasamy Subramanian</option>
+            </select>
+          </div>
 
-        <div>
-          <label className="charm-field-label">Referral To</label>
-          <select
-            className="charm-input-filter"
-            value={referralTo}
-            onChange={(e) => setReferralTo(e.target.value)}
-          >
-            <option value="-- Select --">-- Select --</option>
-            <option value="Dr. Pradeep Nayar G">Dr. Pradeep Nayar G</option>
-            <option value="Dr. Meenakshi A">Dr. Meenakshi A</option>
-            <option value="Dr. Madan Mohan B">Dr. Madan Mohan B</option>
-            <option value="Dr. Mohammed Abith Ali">Dr. Mohammed Abith Ali</option>
-            <option value="Dr. Ramasamy Subramanian">Dr. Ramasamy Subramanian</option>
-          </select>
-        </div>
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[11.5px] font-medium text-slate-500">Request status</label>
+            <select
+              className="h-[34px] w-full px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800"
+              value={requestStatus}
+              onChange={(e) => setRequestStatus(e.target.value)}
+            >
+              <option value="All">All</option>
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
 
-        <div>
-          <label className="charm-field-label">Request Status</label>
-          <select
-            className="charm-input-filter"
-            value={requestStatus}
-            onChange={(e) => setRequestStatus(e.target.value)}
-          >
-            <option value="All">All</option>
-            <option value="Draft">Draft</option>
-            <option value="Sent">Sent</option>
-            <option value="Completed">Completed</option>
-          </select>
-        </div>
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[11.5px] font-medium text-slate-500">Response status</label>
+            <select
+              className="h-[34px] w-full px-2.5 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800"
+              value={responseStatus}
+              onChange={(e) => setResponseStatus(e.target.value)}
+            >
+              <option value="All">All</option>
+              <option value="Pending">Pending</option>
+              <option value="To Be Reviewed">To Be Reviewed</option>
+              <option value="Reviewed">Reviewed</option>
+            </select>
+          </div>
 
-        <div>
-          <label className="charm-field-label">Response Status</label>
-          <select
-            className="charm-input-filter"
-            value={responseStatus}
-            onChange={(e) => setResponseStatus(e.target.value)}
-          >
-            <option value="All">All</option>
-            <option value="Pending">Pending</option>
-            <option value="To Be Reviewed">To Be Reviewed</option>
-            <option value="Reviewed">Reviewed</option>
-          </select>
-        </div>
-
-        <div style={{ flex: 1 }}>
-          <label className="charm-field-label">Patient</label>
-          <div style={{ position: "relative" }}>
-            <Search size={14} color="#94a3b8" style={{ position: "absolute", left: 10, top: 9 }} />
-            <input
-              type="text"
-              className="charm-input-filter"
-              style={{ paddingLeft: 30, width: "100%" }}
-              placeholder="Search Patient by Name / ID"
-              value={patientQuery}
-              onChange={(e) => setPatientQuery(e.target.value)}
-            />
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[11.5px] font-medium text-slate-500">Patient</label>
+            <div className="relative">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                className="h-[34px] w-full pl-8 pr-3 rounded-[4px] border border-slate-300 bg-white text-[12.5px] text-slate-800 placeholder:text-slate-400"
+                placeholder="Search patient name or MRN…"
+                value={patientQuery}
+                onChange={(e) => setPatientQuery(e.target.value)}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Global Table */}
-      <div className="charm-table-container">
-        <table className="charm-data-table">
+        {/* Global Table */}
+        <div className="overflow-x-auto">
+          <table className="charm-data-table w-full">
           <thead>
             <tr>
-              <th style={{ width: "24%" }}>Patient</th>
-              <th style={{ width: "24%" }}>Referral From</th>
-              <th style={{ width: "26%" }}>Referral To</th>
-              <th style={{ width: "13%" }}>Date ▾</th>
-              <th style={{ width: "13%" }}>Response Status</th>
+              <th style={{ width: "24%", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Patient</th>
+              <th style={{ width: "24%", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Referral from</th>
+              <th style={{ width: "26%", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Referral to</th>
+              <th style={{ width: "13%", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Date</th>
+              <th style={{ width: "13%", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Response status</th>
             </tr>
           </thead>
           <tbody>
@@ -2535,55 +2593,82 @@ export function GlobalReferralsPage() {
                     onClick={() => setSelectedReferral(r)}
                   >
                     <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div className="charm-pat-avatar-circle">
-                          <User size={15} color="#0f766e" />
-                        </div>
-                        <div>
-                          <a
-                            href={`#/patients/${r.patient_id}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/patients/${r.patient_id}`);
-                            }}
-                            className="charm-patient-link"
-                          >
-                            {r.patient_name}
-                          </a>
-                          <div style={{ fontSize: 11, color: "#64748b" }}>
-                            [ {r.patient_mrn} ]
-                          </div>
+                      <div>
+                        <a
+                          href={`#/patients/${r.patient_id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/patients/${r.patient_id}`);
+                          }}
+                          className="charm-patient-link"
+                          style={{ color: "#0B6E75", fontWeight: 600 }}
+                        >
+                          {r.patient_name}
+                        </a>
+                        <div style={{ fontSize: 11, color: "#64748b", fontFamily: "'IBM Plex Mono', monospace", marginTop: 2 }}>
+                          {r.patient_mrn}
                         </div>
                       </div>
                     </td>
 
                     <td>
-                      <div style={{ fontWeight: 600, color: "#334155" }}>
+                      <div style={{ fontWeight: 500, color: "#1e293b" }}>
                         {r.referral_from_name}
                       </div>
                     </td>
 
                     <td>
-                      <div>
-                        <div style={{ fontWeight: 600, color: "#334155" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 500, color: "#1e293b" }}>
                           {r.referral_to_name}
-                        </div>
+                        </span>
                         {r.request_status === "Draft" && (
-                          <span className="charm-draft-badge">Draft</span>
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                              background: "#f1f5f9",
+                              color: "#475569",
+                              border: "1px solid #e2e8f0",
+                            }}
+                          >
+                            Draft
+                          </span>
                         )}
                       </div>
                     </td>
 
                     <td>
-                      <div style={{ color: "#475569" }}>{formatDateDisplay(r.referral_date)}</div>
+                      <div style={{ color: "#475569", fontVariantNumeric: "tabular-nums" }}>
+                        {formatDateDisplay(r.referral_date)}
+                      </div>
                     </td>
 
                     <td>
                       <span
                         style={{
-                          color: statusColor,
+                          display: "inline-block",
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                          fontSize: 11.5,
                           fontWeight: 600,
-                          fontSize: 13,
+                          whiteSpace: "nowrap",
+                          background:
+                            r.response_status === "Reviewed"
+                              ? "#ecfdf5"
+                              : r.response_status === "To Be Reviewed"
+                              ? "#fffbeb"
+                              : "#f8fafc",
+                          color: statusColor,
+                          border: `1px solid ${
+                            r.response_status === "Reviewed"
+                              ? "#a7f3d0"
+                              : r.response_status === "To Be Reviewed"
+                              ? "#fde68a"
+                              : "#e2e8f0"
+                          }`,
                         }}
                       >
                         {r.response_status}
@@ -2595,6 +2680,7 @@ export function GlobalReferralsPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

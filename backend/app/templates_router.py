@@ -367,7 +367,8 @@ def _write_sections(cursor, template_id, sections, relationships):
 
 # --- Template Create / Edit / Delete ---
 @router.post("/templates")
-def create_template(data: dict):
+def create_template(data: dict, ctx=Depends(context)):
+    ctx.allow({'admin', 'doctor'})
     conn = get_con()
     cursor = conn.cursor()
     name = (data.get("name") or "").strip()
@@ -389,7 +390,7 @@ def create_template(data: dict):
     cursor.execute("""
         INSERT INTO templates (name, template_type, specialty, category, description, content, tags, is_active, is_practice, is_library, created_by, owner_email, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-    """, (name, ttype, specialty, category, desc, content, tags, is_active, is_practice, is_library, "Admin", owner))
+    """, (name, ttype, specialty, category, desc, content, tags, is_active, is_practice, is_library, ctx.user.name or "Staff", owner))
     template_id = cursor.lastrowid
 
     # Roles / Permissions
@@ -407,7 +408,8 @@ def create_template(data: dict):
 
 
 @router.put("/templates/{template_id}")
-def update_template(template_id: int, data: dict):
+def update_template(template_id: int, data: dict, ctx=Depends(context)):
+    ctx.allow({'admin', 'doctor'})
     conn = get_con()
     cursor = conn.cursor()
     name = (data.get("name") or "").strip()
@@ -450,7 +452,8 @@ def update_template(template_id: int, data: dict):
 
 
 @router.delete("/templates/{template_id}")
-def delete_template(template_id: int):
+def delete_template(template_id: int, ctx=Depends(context)):
+    ctx.allow({'admin', 'doctor'})
     conn = get_con()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM templates WHERE id = ?", (template_id,))
@@ -469,7 +472,8 @@ def delete_template(template_id: int):
 
 
 @router.post("/templates/{template_id}/duplicate")
-def duplicate_template(template_id: int):
+def duplicate_template(template_id: int, ctx=Depends(context)):
+    ctx.allow({'admin', 'doctor'})
     conn = get_con()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM templates WHERE id = ?", (template_id,))

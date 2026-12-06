@@ -55,42 +55,28 @@ def get_current_patient(
     x_phr_token: Optional[str] = Header(None),
 ) -> m.Patient:
     """
-    Resolves patient from session token or falls back to demo patient Hariharan S.
+    Resolves patient strictly from an active, non-expired PatientPhrSession token.
     """
     token = x_phr_token or (authorization.replace("Bearer ", "").strip() if authorization else None)
 
+    if not token:
+        raise HTTPException(401, "Authentication required. Please sign in to the patient portal.")
+
     db: Session = SessionLocal()
     try:
-        if token:
-            # Check session table
-            token_h = hashlib.sha256(token.encode("utf-8")).hexdigest()
-            session = db.scalar(
-                select(m.PatientPhrSession).where(
-                    (m.PatientPhrSession.token_hash == token_h) &
-                    (m.PatientPhrSession.expires_at > m.now())
-                )
+        token_h = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        session = db.scalar(
+            select(m.PatientPhrSession).where(
+                (m.PatientPhrSession.token_hash == token_h) &
+                (m.PatientPhrSession.expires_at > m.now())
             )
-            if session:
-                patient = db.get(m.Patient, session.patient_id)
-                if patient:
-                    return patient
-
-            # Or token directly is a patient_id / demo token
-            patient = db.get(m.Patient, token)
+        )
+        if session:
+            patient = db.get(m.Patient, session.patient_id)
             if patient:
                 return patient
 
-        # Fallback to Hariharan S for demo/instant exploration if token not yet provided
-        patient = db.scalar(
-            select(m.Patient).where(
-                or_(m.Patient.first_name == "Hariharan", m.Patient.mrn == "HYN-MR-000007")
-            )
-        )
-        if not patient:
-            patient = db.scalar(select(m.Patient).order_by(m.Patient.created_at))
-        if not patient:
-            raise HTTPException(401, "No active patient account found. Please log in.")
-        return patient
+        raise HTTPException(401, "Invalid or expired session. Please sign in again.")
     finally:
         db.close()
 
@@ -785,9 +771,22 @@ async def upload_phr_document(
     """
     Patient uploads external cardiac medical reports / PDFs from phone directly into EHR.
     """
+    MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB limit
+    ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+
+    filename = file.filename or "uploaded_report.pdf"
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail=f"Unsupported file type '{ext}'. Allowed types: PDF, JPG, PNG, WEBP.")
+
     db: Session = SessionLocal()
     try:
-        content = await file.read()
+        content = await file.read(MAX_UPLOAD_SIZE + 1)
+        if len(content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(status_code=413, detail="File exceeds maximum allowed upload size (10 MB).")
+        if len(content) == 0:
+            raise HTTPException(status_code=400, detail="Cannot upload an empty file.")
+
         storage_key = str(uuid4())
         doc_folder = DATA_DIR / "documents"
         doc_folder.mkdir(parents=True, exist_ok=True)

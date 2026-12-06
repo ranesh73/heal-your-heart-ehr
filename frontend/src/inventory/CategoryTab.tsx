@@ -47,13 +47,10 @@ export function CategoryTab({
         }}
       >
         <div>
-          <h3 style={{ margin: "0 0 2px", fontSize: 16, color: "#0f172a" }}>Product Categories</h3>
-          <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-            Classification hierarchy across drugs, medical consumables, diagnostic supplies, and clinic equipment.
-          </p>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#0f172a" }}>Product categories</h3>
         </div>
         <Button variant="primary" onClick={onOpenCategoryModal} aria-label="Add Category">
-          <Plus size={15} style={{ marginRight: 6 }} /> Category
+          <Plus size={15} style={{ marginRight: 6 }} /> Add category
         </Button>
       </div>
 
@@ -62,27 +59,24 @@ export function CategoryTab({
       ) : categories.length === 0 ? (
         <Empty
           title="No categories configured"
-          body="Add clinical categories to classify products, filter searches, and segment stock reports using the + Category button above."
+          body="Add clinical categories to classify products, filter searches, and segment stock reports."
         />
       ) : (
-        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8, overflowX: "auto" }}>
+        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 6, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
             <thead>
-              <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Category</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Group</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Description</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600, textAlign: "right" }}>Actions</th>
+              <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Category</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Group</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Description</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0, textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {categories.map((cat) => (
                 <tr key={cat.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "12px 14px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Tag size={14} color="#0d9488" />
-                      <span style={{ fontWeight: 600, color: "#0f172a" }}>{cat.name}</span>
-                    </div>
+                    <span style={{ fontWeight: 600, color: "#0f172a" }}>{cat.name}</span>
                   </td>
                   <td style={{ padding: "12px 14px" }}>
                     <span
@@ -106,11 +100,12 @@ export function CategoryTab({
                       <span
                         style={{
                           fontSize: 11,
-                          padding: "2px 8px",
-                          borderRadius: 12,
+                          padding: "2px 7px",
+                          borderRadius: 4,
                           fontWeight: 600,
-                          background: cat.is_active ? "#ccfbf1" : "#f1f5f9",
-                          color: cat.is_active ? "#0f766e" : "#64748b",
+                          background: cat.is_active ? "#ecfdf5" : "#f1f5f9",
+                          color: cat.is_active ? "#15803d" : "#64748b",
+                          border: cat.is_active ? "1px solid #bbf7d0" : "1px solid #e2e8f0",
                           marginRight: 6,
                         }}
                       >

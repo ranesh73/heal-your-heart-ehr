@@ -192,81 +192,81 @@ export function InventoryListTab({
 
   return (
     <div>
-      {/* ================= 1. FILTER ROW ================= */}
-      {/* Exact left-to-right order: 1. Category, 2. Status, 3. Product search field */}
+      {/* 1. FILTER & ACTION TOOLBAR */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
+          justifyContent: "space-between",
           gap: 12,
           flexWrap: "wrap",
-          marginBottom: 14,
+          marginBottom: 12,
           background: "#ffffff",
           padding: "12px 16px",
-          borderRadius: 8,
+          borderRadius: 6,
           border: "1px solid #e2e8f0",
         }}
       >
-        {/* 1. Category Dropdown (Default: All) */}
-        <div style={{ minWidth: 180 }}>
-          <ClinicalSelect
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            options={[
-              { value: "all", label: "All" },
-              ...categories.map((c) => ({ value: c.name, label: c.name })),
-            ]}
-            aria-label="Filter by Category"
-            className="w-full"
-          />
-        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", flex: "1 1 420px" }}>
+          <div style={{ minWidth: 164 }}>
+            <ClinicalSelect
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              options={[
+                { value: "all", label: "All categories" },
+                ...categories.map((c) => ({ value: c.name, label: c.name })),
+              ]}
+              aria-label="Filter by Category"
+              className="w-full"
+            />
+          </div>
 
-        {/* 2. Status Dropdown (Default: Active) */}
-        <div style={{ minWidth: 160 }}>
-          <ClinicalSelect
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-              { value: "all", label: "All" },
-              { value: "in_stock", label: "In Stock" },
-              { value: "low_stock", label: "Low Stock" },
-              { value: "out_of_stock", label: "Out of Stock" },
-              { value: "expired", label: "Expired" },
-            ]}
-            aria-label="Filter by Status"
-            className="w-full"
-          />
-        </div>
+          <div style={{ minWidth: 140 }}>
+            <ClinicalSelect
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+                { value: "all", label: "All statuses" },
+                { value: "in_stock", label: "In stock" },
+                { value: "low_stock", label: "Low stock" },
+                { value: "out_of_stock", label: "Out of stock" },
+                { value: "expired", label: "Expired" },
+              ]}
+              aria-label="Filter by Status"
+              className="w-full"
+            />
+          </div>
 
-        {/* 3. Product Search Field */}
-        <form
-          onSubmit={handleSearchSubmit}
-          style={{ display: "flex", gap: 6, flex: "1 1 280px", maxWidth: 440 }}
-        >
-          <div style={{ position: "relative", width: "100%" }}>
+          <form
+            onSubmit={handleSearchSubmit}
+            style={{ position: "relative", flex: "1 1 220px", maxWidth: 300 }}
+          >
             <Search
-              size={15}
+              size={14}
               style={{
                 position: "absolute",
                 left: 10,
                 top: "50%",
                 transform: "translateY(-50%)",
                 color: "#94a3b8",
+                pointerEvents: "none",
               }}
             />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search By Product Name or Product ID"
+              placeholder="Search product or ID (Enter)…"
               style={{
                 width: "100%",
-                padding: "7px 12px 7px 32px",
-                borderRadius: 6,
+                height: 34,
+                padding: "0 28px 0 30px",
+                borderRadius: 4,
                 border: "1px solid #cbd5e1",
                 fontSize: 13,
+                color: "#0f172a",
                 boxSizing: "border-box",
               }}
             />
@@ -279,7 +279,7 @@ export function InventoryListTab({
                 }}
                 style={{
                   position: "absolute",
-                  right: 8,
+                  right: 6,
                   top: "50%",
                   transform: "translateY(-50%)",
                   background: "none",
@@ -290,116 +290,70 @@ export function InventoryListTab({
                 }}
                 title="Clear search"
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             )}
-          </div>
-          <button
-            type="submit"
-            style={{
-              padding: "7px 14px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#334155",
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Search
-          </button>
-        </form>
-      </div>
+          </form>
+        </div>
 
-      {/* ================= 2. ACTION ROW ================= */}
-      {/* Top-right page action: + Inventory | Toolbar: + Bulk Inventory, Import / Export Inventory, Product Update */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 12,
-          marginBottom: 14,
-        }}
-      >
-        {/* Left Toolbar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          {/* + Bulk Inventory */}
+        {/* Right Action Buttons */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setShowBulkModal(true)}
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "7px 14px",
-              borderRadius: 6,
+              height: 34,
+              padding: "0 12px",
+              borderRadius: 4,
               background: "#ffffff",
               border: "1px solid #cbd5e1",
               color: "#334155",
-              fontSize: 13,
-              fontWeight: 600,
+              fontSize: 12.5,
+              fontWeight: 500,
               cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
-            <PackagePlus size={15} color="#0f766e" />
-            <span>+ Bulk Inventory</span>
+            Bulk add
           </button>
 
-          {/* Import / Export Inventory */}
           <button
             type="button"
             onClick={handleExportCSV}
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "7px 14px",
-              borderRadius: 6,
+              height: 34,
+              padding: "0 12px",
+              borderRadius: 4,
               background: "#ffffff",
               border: "1px solid #cbd5e1",
               color: "#334155",
-              fontSize: 13,
-              fontWeight: 600,
+              fontSize: 12.5,
+              fontWeight: 500,
               cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
             title="Export filtered inventory records to CSV"
           >
-            <FileSpreadsheet size={15} color="#0f766e" />
-            <span>Import / Export Inventory</span>
+            Export CSV
           </button>
 
-          {/* Product Update */}
           <button
             type="button"
             onClick={handleProductUpdate}
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "7px 14px",
-              borderRadius: 6,
+              height: 34,
+              padding: "0 12px",
+              borderRadius: 4,
               background: "#ffffff",
               border: "1px solid #cbd5e1",
               color: "#334155",
-              fontSize: 13,
-              fontWeight: 600,
+              fontSize: 12.5,
+              fontWeight: 500,
               cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
             title="Edit selected product"
           >
-            <RefreshCw size={14} color="#0f766e" />
-            <span>Product Update</span>
+            Edit selected
           </button>
-        </div>
 
-        {/* Top-Right Page Action: + Inventory (Single primary action, single plus) */}
-        <div>
           <button
             type="button"
             onClick={() => {
@@ -407,23 +361,23 @@ export function InventoryListTab({
               setShowAddModal(true);
             }}
             style={{
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: 6,
-              padding: "7px 18px",
-              borderRadius: 6,
-              background: "#0f766e",
+              height: 34,
+              padding: "0 14px",
+              borderRadius: 4,
+              background: "#0B6E75",
               border: "none",
               color: "#ffffff",
               fontSize: 13,
               fontWeight: 600,
               cursor: "pointer",
-              boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
             }}
             aria-label="Add Inventory"
           >
-            <Plus size={16} />
-            <span>Inventory</span>
+            <Plus size={15} />
+            <span>Add item</span>
           </button>
         </div>
       </div>
@@ -466,9 +420,8 @@ export function InventoryListTab({
           style={{
             background: "#ffffff",
             border: "1px solid #e2e8f0",
-            borderRadius: 8,
+            borderRadius: 6,
             overflowX: "auto",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
           }}
         >
           <table
@@ -484,12 +437,11 @@ export function InventoryListTab({
                 style={{
                   background: "#f8fafc",
                   borderBottom: "1px solid #e2e8f0",
-                  color: "#475569",
-                  fontWeight: 600,
+                  color: "#64748b",
+                  fontWeight: 500,
                 }}
               >
-                {/* 1. Checkbox */}
-                <th style={{ width: 44, padding: "12px 14px", textAlign: "center" }}>
+                <th style={{ width: 40, padding: "8px 12px", textAlign: "center", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>
                   <input
                     type="checkbox"
                     checked={items.length > 0 && items.every((i) => selectedIds.includes(i.id))}
@@ -497,65 +449,46 @@ export function InventoryListTab({
                     aria-label="Select all inventory items"
                   />
                 </th>
-
-                {/* 2. Product Name (Largest width) */}
-                <th style={{ padding: "12px 16px", minWidth: 260 }}>Product Name</th>
-
-                {/* 3. Category (Immediately after Product Name) */}
-                <th style={{ padding: "12px 14px", width: 160 }}>Category</th>
-
-                {/* 4. Latest Retail Price */}
-                <th style={{ padding: "12px 14px", width: 150, textAlign: "right" }}>
-                  Latest Retail Price
-                </th>
-
-                {/* 5. Stock Quantity */}
-                <th style={{ padding: "12px 14px", width: 140, textAlign: "center" }}>
-                  Stock Quantity
-                </th>
-
-                {/* 6. Reorder Level */}
-                <th style={{ padding: "12px 14px", width: 130, textAlign: "right" }}>
-                  Reorder Level
-                </th>
-
-                {/* 7. Quantity to be Ordered */}
-                <th style={{ padding: "12px 14px", width: 170, textAlign: "right" }}>
-                  Quantity to be Ordered
-                </th>
-
-                {/* 8. Actions */}
-                <th style={{ padding: "12px 14px", width: 80, textAlign: "center" }}>Actions</th>
+                <th style={{ padding: "8px 12px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>Product</th>
+                <th style={{ padding: "8px 12px", width: 140, textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>Category</th>
+                <th style={{ padding: "8px 12px", width: 110, textAlign: "right", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>Retail price</th>
+                <th style={{ padding: "8px 12px", width: 120, textAlign: "right", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>In stock</th>
+                <th style={{ padding: "8px 12px", width: 100, textAlign: "right", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>Reorder</th>
+                <th style={{ padding: "8px 12px", width: 100, textAlign: "right", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>To order</th>
+                <th style={{ padding: "8px 12px", width: 64, textAlign: "center", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item, idx) => {
+              {items.map((item) => {
                 const isSelected = selectedIds.includes(item.id);
                 const isMenuOpen = activeMenuId === item.id;
-
-                // Accurate stock quantity
                 const stockQty = item.balance || 0;
                 const reorderLvl = item.reorder_level || 0;
-
-                // Quantity to be Ordered: numerical or '--' when not applicable
                 const qtyToBeOrdered =
                   item.order_quantity > 0
                     ? item.order_quantity
                     : stockQty <= reorderLvl && reorderLvl > 0
                       ? reorderLvl * 2 - stockQty
-                      : "--";
+                      : "—";
+
+                const cleanTrade = (item.trade_name || "").replace(/^["']+|["']+$/g, "").trim();
+                const cleanCode = (item.product_code || "").replace(/^["']+|["']+$/g, "").trim();
 
                 return (
                   <tr
                     key={item.id}
                     style={{
                       borderBottom: "1px solid #f1f5f9",
-                      background: isSelected ? "#f0fdfa" : idx % 2 === 1 ? "#fafafa" : "#ffffff",
-                      transition: "background 0.1s ease",
+                      background: isSelected ? "#EFF8F7" : "#ffffff",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.background = "#f8fafc";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.background = "#ffffff";
                     }}
                   >
-                    {/* 1. Checkbox */}
-                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                    <td style={{ padding: "10px 12px", textAlign: "center" }}>
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -564,129 +497,84 @@ export function InventoryListTab({
                       />
                     </td>
 
-                    {/* 2. Product Name */}
-                    <td style={{ padding: "12px 16px" }}>
-                      <div
-                        style={{
-                          fontWeight: 600,
-                          color: "#0f172a",
-                          fontSize: 13.5,
-                          wordBreak: "break-word",
-                        }}
-                      >
+                    <td style={{ padding: "10px 12px" }}>
+                      <div style={{ fontWeight: 600, color: "#0f172a", fontSize: 13 }}>
                         {item.name}
                       </div>
-                      {item.trade_name && item.trade_name.toLowerCase() !== item.name.toLowerCase() && (
-                        <div style={{ fontSize: 11.5, color: "#0f766e", fontWeight: 500, marginTop: 2 }}>
-                          {item.trade_name}
+                      {cleanTrade && cleanTrade.toLowerCase() !== (item.name || "").toLowerCase() && (
+                        <div style={{ fontSize: 11.5, color: "#0B6E75", fontWeight: 500, marginTop: 2 }}>
+                          {cleanTrade}
                         </div>
                       )}
-                      {item.product_code && (
-                        <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 1 }}>
-                          ID: {item.product_code}
+                      {cleanCode && (
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 1, fontFamily: "monospace" }}>
+                          {cleanCode}
                         </div>
                       )}
                     </td>
 
-                    {/* 3. Category */}
-                    <td style={{ padding: "12px 14px", color: "#334155" }}>
+                    <td style={{ padding: "10px 12px", color: "#334155" }}>
                       <span
                         style={{
                           display: "inline-block",
-                          padding: "2px 8px",
+                          padding: "2px 7px",
                           borderRadius: 4,
-                          fontSize: 12,
-                          background: "#f1f5f9",
+                          fontSize: 11.5,
+                          background: "#f8fafc",
+                          border: "1px solid #e2e8f0",
                           color: "#475569",
                           fontWeight: 500,
+                          whiteSpace: "nowrap",
                         }}
                       >
                         {item.category || "General"}
                       </span>
                     </td>
 
-                    {/* 4. Latest Retail Price */}
-                    <td style={{ padding: "12px 14px", textAlign: "right", color: "#0f172a", fontWeight: 600 }}>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#0f172a", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
                       ₹{(item.retail_price || 0).toFixed(2)}
                     </td>
 
-                    {/* 5. Stock Quantity (Exact CharmHealth layout: bold number with status badge below) */}
-                    <td style={{ padding: "8px 14px", textAlign: "center" }}>
-                      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                    <td style={{ padding: "10px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 8, justifyContent: "flex-end" }}>
                         <span
                           style={{
                             fontSize: 13,
-                            fontWeight: 700,
-                            color: stockQty <= 0 ? "#ef4444" : reorderLvl > 0 && stockQty <= reorderLvl ? "#d97706" : "#0f172a",
-                            lineHeight: 1.2,
+                            fontWeight: 600,
+                            color: stockQty <= 0 ? "#dc2626" : reorderLvl > 0 && stockQty <= reorderLvl ? "#b45309" : "#0f172a",
                           }}
                         >
                           {stockQty}
                         </span>
-                        {stockQty <= 0 ? (
-                          <span
-                            style={{
-                              display: "inline-block",
-                              marginTop: 3,
-                              padding: "1px 8px",
-                              borderRadius: 10,
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              background: "#fee2e2",
-                              color: "#dc2626",
-                              letterSpacing: "0.01em",
-                            }}
-                          >
-                            Out of Stock
-                          </span>
-                        ) : reorderLvl > 0 && stockQty <= reorderLvl ? (
-                          <span
-                            style={{
-                              display: "inline-block",
-                              marginTop: 3,
-                              padding: "1px 8px",
-                              borderRadius: 10,
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              background: "#fef3c7",
-                              color: "#d97706",
-                              letterSpacing: "0.01em",
-                            }}
-                          >
-                            Low Stock
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: "inline-block",
-                              marginTop: 3,
-                              padding: "1px 8px",
-                              borderRadius: 10,
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              background: "#dcfce7",
-                              color: "#16a34a",
-                              letterSpacing: "0.01em",
-                            }}
-                          >
-                            In Stock
-                          </span>
-                        )}
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "1px 6px",
+                            borderRadius: 4,
+                            fontSize: 11,
+                            fontWeight: 600,
+                            background: stockQty <= 0 ? "#fef2f2" : reorderLvl > 0 && stockQty <= reorderLvl ? "#fffbeb" : "#ecfdf5",
+                            color: stockQty <= 0 ? "#dc2626" : reorderLvl > 0 && stockQty <= reorderLvl ? "#b45309" : "#059669",
+                            border: `1px solid ${stockQty <= 0 ? "#fecaca" : reorderLvl > 0 && stockQty <= reorderLvl ? "#fde68a" : "#a7f3d0"}`,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {stockQty <= 0 ? "Out" : reorderLvl > 0 && stockQty <= reorderLvl ? "Low" : "OK"}
+                        </span>
                       </div>
                     </td>
 
-                    {/* 6. Reorder Level */}
-                    <td style={{ padding: "12px 14px", textAlign: "right", color: "#475569", fontWeight: 500 }}>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#475569", fontVariantNumeric: "tabular-nums" }}>
                       {reorderLvl}
                     </td>
 
-                    {/* 7. Quantity to be Ordered */}
                     <td
                       style={{
-                        padding: "12px 14px",
+                        padding: "10px 12px",
                         textAlign: "right",
-                        color: qtyToBeOrdered !== "--" ? "#0f766e" : "#94a3b8",
-                        fontWeight: qtyToBeOrdered !== "--" ? 700 : 400,
+                        color: qtyToBeOrdered !== "—" ? "#0B6E75" : "#94a3b8",
+                        fontWeight: qtyToBeOrdered !== "—" ? 600 : 400,
+                        fontVariantNumeric: "tabular-nums",
                       }}
                     >
                       {qtyToBeOrdered}

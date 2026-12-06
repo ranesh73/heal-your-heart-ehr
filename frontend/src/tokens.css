@@ -173,13 +173,19 @@
   background: transparent;
   color: #64748B;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .charm-modal-close:hover,
 .hyh-modal-close:hover {
   background-color: #F1F5F9;
   color: #0F172A;
+}
+
+.charm-modal-close:focus-visible,
+.hyh-modal-close:focus-visible {
+  outline: 2px solid #0B6E75;
+  outline-offset: 2px;
 }
 
 /* Unified Solid Clinical Teal Button Style */
@@ -191,7 +197,7 @@
   font-weight: 600;
   border: 1px solid #08545A !important;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
   box-shadow: 0 1px 2px rgba(11, 110, 117, 0.15);
 }
 
@@ -202,6 +208,13 @@
   border-color: #064146 !important;
 }
 
+.btn-clinical-primary:focus-visible,
+.charm-btn-teal:focus-visible,
+.charm-btn-orange-new:focus-visible {
+  outline: 2px solid #0B6E75;
+  outline-offset: 2px;
+}
+
 /* Secondary Neutral Outline Button */
 .btn-clinical-secondary {
   background-color: #FFFFFF;
@@ -209,12 +222,41 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-weight: 500;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .btn-clinical-secondary:hover {
   background-color: var(--bg-surface-subtle);
   border-color: var(--border-strong);
+}
+
+.btn-clinical-secondary:focus-visible {
+  outline: 2px solid #0B6E75;
+  outline-offset: 2px;
+}
+
+/* Global guideline utilities: Tabular numbers for medical values */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Global guideline utilities: Accessible focus-visible default replacement */
+:focus-visible {
+  outline: 2px solid #0B6E75;
+  outline-offset: 2px;
+}
+
+/* Global guideline utilities: Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Settings Sub-page Search Pill & Detached Icon Fix */

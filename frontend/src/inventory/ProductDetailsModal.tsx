@@ -49,8 +49,8 @@ export function ProductDetailsModal({ itemId, onClose, onEditClick, onAddStockCl
         <div>
           <h3 style={{ margin: "0 0 4px", fontSize: 18, color: "#0f172a" }}>{details.name}</h3>
           {details.trade_name && details.trade_name !== details.name && (
-            <span style={{ fontSize: 13, color: "#0d9488", fontWeight: 600 }}>
-              Trade Name: {details.trade_name}
+            <span style={{ fontSize: 13, color: "#0B6E75", fontWeight: 600 }}>
+              Trade name: {details.trade_name}
             </span>
           )}
         </div>
@@ -66,36 +66,36 @@ export function ProductDetailsModal({ itemId, onClose, onEditClick, onAddStockCl
 
       {/* Key Metrics Header Grid */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
-        <div style={{ background: "#f0fdfa", border: "1px solid #ccfbf1", borderRadius: 8, padding: 12 }}>
-          <div style={{ fontSize: 11, color: "#0f766e", fontWeight: 600, textTransform: "uppercase" }}>Current Stock</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#0d9488", marginTop: 4 }}>
+        <div style={{ background: "#EFF8F7", border: "1px solid #99f6e4", borderRadius: 6, padding: 12 }}>
+          <div style={{ fontSize: 12, color: "#0B6E75", fontWeight: 500 }}>Current stock</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "#0B6E75", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
             {details.balance} <span style={{ fontSize: 13, fontWeight: 400 }}>{details.unit || "Units"}</span>
           </div>
         </div>
-        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
-          <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600, textTransform: "uppercase" }}>Reorder Level</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: "#334155", marginTop: 4 }}>
+        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: 12 }}>
+          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 500 }}>Reorder level</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "#334155", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
             {details.reorder_level || 0}
           </div>
         </div>
-        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
-          <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600, textTransform: "uppercase" }}>Cost / Retail (₹)</div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#334155", marginTop: 4 }}>
+        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: 12 }}>
+          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 500 }}>Cost / retail (₹)</div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#334155", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
             ₹{(details.cost_price || 0).toFixed(2)} / ₹{(details.retail_price || 0).toFixed(2)}
           </div>
         </div>
-        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
-          <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600, textTransform: "uppercase" }}>Status</div>
+        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: 12 }}>
+          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 500 }}>Status</div>
           <div style={{ marginTop: 6 }}>
             <span
               style={{
                 fontSize: 12,
                 fontWeight: 600,
-                padding: "3px 10px",
-                borderRadius: 12,
+                padding: "2px 8px",
+                borderRadius: 4,
                 background:
                   details.status === "In Stock"
-                    ? "#ccfbf1"
+                    ? "#ecfdf5"
                     : details.status === "Low Stock"
                     ? "#fef3c7"
                     : details.status === "Expired"
@@ -103,7 +103,7 @@ export function ProductDetailsModal({ itemId, onClose, onEditClick, onAddStockCl
                     : "#f1f5f9",
                 color:
                   details.status === "In Stock"
-                    ? "#0f766e"
+                    ? "#15803d"
                     : details.status === "Low Stock"
                     ? "#92400e"
                     : details.status === "Expired"

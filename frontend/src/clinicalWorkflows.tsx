@@ -1012,7 +1012,7 @@ export function MedicationsSection({
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
             style={{ height: 32, minHeight: 32, padding: "4px 28px 4px 10px", fontSize: 12.5, lineHeight: "1.3" }}
-            className="rounded-md border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-[#0B6E75]"
+            className="rounded-md border border-slate-200 bg-white text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
           >
             <option value="active">Active {subTab}</option>
             <option value="discontinued">Discontinued</option>
@@ -1154,7 +1154,7 @@ export function MedicationsSection({
                               setSelectedMed(med);
                               setModal("discontinue");
                             }}
-                            className="font-medium text-amber-700 hover:underline cursor-pointer"
+                            className="font-medium text-amber-700 hover:underline cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 rounded px-1"
                           >
                             Stop
                           </button>
@@ -1167,7 +1167,7 @@ export function MedicationsSection({
                               onRefresh();
                             }
                           }}
-                          className="font-medium text-rose-600 hover:underline cursor-pointer"
+                          className="font-medium text-rose-600 hover:underline cursor-pointer focus-visible:ring-2 focus-visible:ring-rose-500 rounded px-1"
                         >
                           Delete
                         </button>
@@ -1905,7 +1905,6 @@ export function InjectionsSection({
   const [viewItem, setViewItem] = useState<Row | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Patient's dedicated injection orders
   const { data: patientOrders = [], refetch: refetchOrders } = useQuery<Row[]>({
     queryKey: ["injections", "orders", patient.id],
     queryFn: () => api<Row[]>(`/injections/orders?patient_id=${patient.id}`),
@@ -1916,59 +1915,66 @@ export function InjectionsSection({
     refetchOrders();
   };
 
-  // Filter administered injections
   const filteredInjections = useMemo(() => {
     return (injections || []).filter((inj) => {
       if (!searchTerm.trim()) return true;
       const q = searchTerm.toLowerCase().trim();
-      const nameMatch = (inj.name || "").toLowerCase().includes(q);
-      const lotMatch = (inj.lot_number || "").toLowerCase().includes(q);
-      const routeMatch = (inj.route || "").toLowerCase().includes(q);
-      const siteMatch = (inj.site || "").toLowerCase().includes(q);
-      return nameMatch || lotMatch || routeMatch || siteMatch;
+      return (
+        (inj.name || "").toLowerCase().includes(q) ||
+        (inj.lot_number || "").toLowerCase().includes(q) ||
+        (inj.route || "").toLowerCase().includes(q) ||
+        (inj.site || "").toLowerCase().includes(q)
+      );
     });
   }, [injections, searchTerm]);
 
-  // Filter orders
   const filteredOrders = useMemo(() => {
     return (patientOrders || []).filter((ord) => {
       if (!searchTerm.trim()) return true;
       const q = searchTerm.toLowerCase().trim();
-      const nameMatch = (ord.medication_name_snapshot || ord.name || "").toLowerCase().includes(q);
-      const docMatch = (ord.ordered_by_name || "").toLowerCase().includes(q);
-      const statusMatch = (ord.status || "").toLowerCase().includes(q);
-      return nameMatch || docMatch || statusMatch;
+      return (
+        (ord.medication_name_snapshot || ord.name || "").toLowerCase().includes(q) ||
+        (ord.ordered_by_name || "").toLowerCase().includes(q) ||
+        (ord.status || "").toLowerCase().includes(q)
+      );
     });
   }, [patientOrders, searchTerm]);
 
+  const routePill = (route: string) => {
+    const r = (route || "").toLowerCase();
+    if (r.includes("intravenous")) return { label: "IV Infusion", cls: "bg-blue-50 text-blue-900 border-blue-200" };
+    if (r.includes("subcutaneous")) return { label: "SC", cls: "bg-teal-50 text-teal-900 border-teal-200" };
+    return { label: "IM", cls: "bg-amber-50 text-amber-900 border-amber-200" };
+  };
+
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-      {/* Header Bar */}
-      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-white border border-slate-200 rounded-[6px] overflow-hidden">
+      {/* Header */}
+      <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-[16px] font-semibold text-slate-900">Injections</h2>
-          <div className="inline-flex rounded-md bg-slate-100 p-0.5 text-[12.5px]">
+          <h2 className="text-[15px] font-semibold text-slate-900 tracking-[0]">Injections &amp; infusions</h2>
+          <div className="inline-flex rounded bg-slate-100 p-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => setSubTab("Injections")}
-              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
                 subTab === "Injections"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              Injections ({injections.length})
+              Administered ({injections.length})
             </button>
             <button
               type="button"
               onClick={() => setSubTab("Injection Orders")}
-              className={`px-3 py-1 rounded font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
                 subTab === "Injection Orders"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              Injection Orders ({patientOrders.length})
+              Active orders ({patientOrders.length})
             </button>
           </div>
         </div>
@@ -1979,39 +1985,34 @@ export function InjectionsSection({
               <button
                 type="button"
                 onClick={() => setModal("order")}
-                aria-label="+ Injection Order"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12.5px] font-medium cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-[4px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer"
               >
-                <Plus size={14} />
-                <span>Injection Order</span>
+                <Plus size={13} strokeWidth={2.5} />
+                <span>Injection order</span>
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedOrder(null);
-                  setModal("add");
-                }}
-                aria-label="+ Injection"
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold cursor-pointer"
+                onClick={() => { setSelectedOrder(null); setModal("add"); }}
+                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-[4px] bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12px] font-semibold cursor-pointer"
               >
-                <Plus size={14} />
-                <span>Injection</span>
+                <Plus size={13} strokeWidth={2.5} />
+                <span>Administer</span>
               </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
-        <div className="relative flex-1 max-w-xs">
-          <Search size={13.5} className="absolute left-2.5 top-2 text-slate-400" />
+      {/* Search */}
+      <div className="px-5 py-2 border-b border-slate-100 bg-slate-50/50">
+        <div className="relative max-w-xs">
+          <Search size={13} className="absolute left-2.5 top-[9px] text-slate-400" />
           <input
             type="text"
-            placeholder={subTab === "Injections" ? "Search injections by name, lot, route..." : "Search orders by drug, doctor..."}
+            placeholder={subTab === "Injections" ? "Search by name, lot, route…" : "Search by drug, doctor…"}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-8 w-full pl-8 pr-3 rounded-md border border-slate-200 bg-white text-[12.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0B6E75]"
+            className="h-8 w-full pl-8 pr-3 rounded-[4px] border border-slate-200 bg-white text-[12.5px] text-slate-800 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#0B6E75]"
           />
         </div>
       </div>
@@ -2020,145 +2021,144 @@ export function InjectionsSection({
         {subTab === "Injections" ? (
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
-                <th className="py-2.5 px-5">Injection &amp; Dose</th>
-                <th className="py-2.5 px-4">Route &amp; Site</th>
-                <th className="py-2.5 px-4">Lot / Exp</th>
-                <th className="py-2.5 px-4">Administered</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-5 text-right">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50/40">
+                <th className="py-2 px-5 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Injection &amp; dose</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Route &amp; site</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Lot / Exp</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Administered</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Status</th>
+                <th className="py-2 px-5 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredInjections.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400 text-[13px]">
+                  <td colSpan={6} className="py-10 text-center text-slate-400 text-[13px]">
                     No injections recorded for this patient.
                   </td>
                 </tr>
               ) : (
-                filteredInjections.map((inj) => (
-                  <tr key={inj.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-5 align-top">
-                      <div className="font-medium text-slate-900">
-                        {inj.name || inj.product_name || "Injection"}
-                      </div>
-                      <div className="text-[11.5px] text-slate-500 mt-0.5">
-                        {inj.dosage || inj.dose || "—"}
-                        {inj.catalogue_id ? " · Formulary" : ""}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 align-top">
-                      <div className="text-slate-800">{inj.route || "—"}</div>
-                      <div className="text-[11.5px] text-slate-500 mt-0.5">{inj.site || "—"}</div>
-                    </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
-                      <div className="text-slate-700 font-mono text-[12px]">
-                        {inj.lot_number ? `Lot: ${inj.lot_number}` : "—"}
-                      </div>
-                      <div className="text-[11.5px] text-slate-400 mt-0.5">
-                        Exp: {inj.expiration_date ? day(inj.expiration_date) : "—"}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
-                      <div className="font-medium text-slate-800 tabular-nums">
-                        {inj.administered_at
-                          ? dateTime(inj.administered_at)
-                          : inj.created_at
-                            ? dateTime(inj.created_at)
-                            : "—"}
-                      </div>
-                      <div className="text-[11.5px] text-slate-500 mt-0.5">
-                        {inj.administered_by_name ? formatDoctorName(inj.administered_by_name) : "Clinical Staff"}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold capitalize">
-                        {inj.status || "Administered"}
-                      </span>
-                    </td>
-                    <td className="py-3 px-5 align-top text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2.5 text-[12px]">
-                        <button
-                          type="button"
-                          onClick={() => setViewItem(inj)}
-                          className="font-semibold text-[#0B6E75] hover:underline cursor-pointer"
-                        >
-                          View
-                        </button>
-                        {writable && (
+                filteredInjections.map((inj) => {
+                  const { label: rLabel, cls: rCls } = routePill(inj.route || "");
+                  return (
+                    <tr key={inj.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-5 align-top">
+                        <div className="font-medium text-slate-900">{inj.name || inj.product_name || "Injection"}</div>
+                        <div className="text-[11.5px] text-slate-500 mt-0.5 tabular-nums">
+                          {inj.dosage || inj.dose || "—"}{inj.catalogue_id ? " · Formulary" : ""}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-4 align-top">
+                        {inj.route && (
+                          <span className={`inline-block text-[11px] font-semibold px-1.5 py-px rounded-[4px] border ${rCls}`}>{rLabel}</span>
+                        )}
+                        <div className="text-[11.5px] text-slate-500 mt-1">{inj.site || "—"}</div>
+                      </td>
+                      <td className="py-2.5 px-4 align-top whitespace-nowrap">
+                        <div className="text-slate-700 font-mono text-[12px] tabular-nums">{inj.lot_number || "—"}</div>
+                        <div className="text-[11.5px] text-slate-400 mt-0.5">Exp: {inj.expiration_date ? day(inj.expiration_date) : "—"}</div>
+                      </td>
+                      <td className="py-2.5 px-4 align-top whitespace-nowrap">
+                        <div className="font-medium text-slate-800 tabular-nums text-[13px]">
+                          {inj.administered_at ? dateTime(inj.administered_at) : inj.created_at ? dateTime(inj.created_at) : "—"}
+                        </div>
+                        <div className="text-[11.5px] text-slate-500 mt-0.5">
+                          {inj.administered_by_name ? formatDoctorName(inj.administered_by_name) : "Clinical staff"}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-4 align-top whitespace-nowrap">
+                        <span className="inline-block px-2 py-px rounded-[4px] bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold capitalize">
+                          {inj.status || "Administered"}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-5 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 text-[12px]">
                           <button
                             type="button"
-                            onClick={async () => {
-                              if (confirm(`Delete injection record for ${inj.name}?`)) {
-                                await api(`/records/injections/${inj.id}`, "DELETE");
-                                refreshAll();
-                              }
-                            }}
-                            className="font-medium text-rose-600 hover:underline cursor-pointer"
+                            onClick={() => setViewItem(inj)}
+                            className="inline-flex items-center px-2 py-px border border-slate-200 rounded-[4px] text-slate-600 hover:bg-slate-50 text-[11.5px] font-medium cursor-pointer"
                           >
-                            Delete
+                            Open chart
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {writable && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (confirm(`Delete injection record for ${inj.name}?`)) {
+                                  await api(`/records/injections/${inj.id}`, "DELETE");
+                                  refreshAll();
+                                }
+                              }}
+                              className="font-medium text-rose-600 hover:underline cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         ) : (
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr className="border-b border-slate-200 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide bg-slate-50/40">
-                <th className="py-2.5 px-5">Ordered On</th>
-                <th className="py-2.5 px-4">Medication / Injection</th>
-                <th className="py-2.5 px-4">Dosage &amp; Route</th>
-                <th className="py-2.5 px-4">Frequency</th>
-                <th className="py-2.5 px-4">Ordered By</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-5 text-right">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50/40">
+                <th className="py-2 px-5 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Ordered on</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Medication / Injection</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Dosage &amp; route</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Frequency</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Ordered by</th>
+                <th className="py-2 px-4 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal">Status</th>
+                <th className="py-2 px-5 text-[11.5px] font-medium text-slate-500 normal-case tracking-normal text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 text-[13px]">
-                    No active physician injection orders for this patient.
+                  <td colSpan={7} className="py-10 text-center text-slate-400 text-[13px]">
+                    No active injection orders for this patient.
                   </td>
                 </tr>
               ) : (
                 filteredOrders.map((ord) => {
                   const isPending = ord.status === "ordered" || ord.status === "pending";
+                  const { label: rLabel, cls: rCls } = routePill(ord.route || "");
                   return (
-                    <tr key={ord.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-5 align-top whitespace-nowrap text-slate-700 tabular-nums">
+                    <tr key={ord.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2.5 px-5 align-top whitespace-nowrap text-slate-700 tabular-nums">
                         {ord.ordered_at ? dateTime(ord.ordered_at) : ord.created_at ? dateTime(ord.created_at) : "—"}
                       </td>
-                      <td className="py-3 px-4 align-top font-medium text-slate-900">
+                      <td className="py-2.5 px-4 align-top font-medium text-slate-900">
                         {ord.medication_name_snapshot || ord.name}
                       </td>
-                      <td className="py-3 px-4 align-top">
-                        <div className="text-slate-800">{ord.dosage}</div>
-                        <div className="text-[11.5px] text-slate-500">{ord.route}{ord.site ? ` · ${ord.site}` : ""}</div>
+                      <td className="py-2.5 px-4 align-top">
+                        <div className="text-slate-800 tabular-nums">{ord.dosage}</div>
+                        <div className="text-[11.5px] text-slate-500 mt-0.5 flex items-center gap-1 flex-wrap">
+                          {ord.route && (
+                            <span className={`inline-block text-[10.5px] font-semibold px-1.5 py-px rounded-[4px] border ${rCls}`}>{rLabel}</span>
+                          )}
+                          {ord.site && <span>{ord.site}</span>}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 align-top text-slate-700">{ord.frequency || "Once"}</td>
-                      <td className="py-3 px-4 align-top text-slate-700">{ord.ordered_by_name || "Doctor"}</td>
-                      <td className="py-3 px-4 align-top whitespace-nowrap">
-                        <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-semibold capitalize">
+                      <td className="py-2.5 px-4 align-top text-slate-700">{ord.frequency || "Once"}</td>
+                      <td className="py-2.5 px-4 align-top text-slate-700">{ord.ordered_by_name || "Doctor"}</td>
+                      <td className="py-2.5 px-4 align-top whitespace-nowrap">
+                        <span className={`inline-block px-2 py-px rounded-[4px] border text-[11px] font-semibold capitalize ${
+                          isPending ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}>
                           {ord.status || "ordered"}
                         </span>
                       </td>
-                      <td className="py-3 px-5 align-top text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2.5 text-[12px]">
+                      <td className="py-2.5 px-5 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 text-[12px]">
                           {isPending && writable && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedOrder(ord);
-                                setModal("administer_order");
-                              }}
-                              className="font-semibold text-[#0B6E75] hover:underline cursor-pointer"
+                              onClick={() => { setSelectedOrder(ord); setModal("administer_order"); }}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[4px] bg-[#0B6E75] text-white text-[11.5px] font-semibold cursor-pointer hover:bg-[#09595F]"
                             >
                               Administer
                             </button>
@@ -2188,20 +2188,15 @@ export function InjectionsSection({
         )}
       </div>
 
-      {/* Add Injection Administration Modal */}
       {(modal === "add" || modal === "administer_order") && (
         <AddInjectionModal
           patientId={patient.id}
           initialOrder={selectedOrder}
-          onClose={() => {
-            setModal("");
-            setSelectedOrder(null);
-          }}
+          onClose={() => { setModal(""); setSelectedOrder(null); }}
           onSaved={refreshAll}
         />
       )}
 
-      {/* Add Injection Order Modal */}
       {modal === "order" && (
         <AddPatientInjectionOrderModal
           patientId={patient.id}
@@ -2210,7 +2205,6 @@ export function InjectionsSection({
         />
       )}
 
-      {/* View Details Modal */}
       {viewItem && (
         <ViewInjectionDetailsModal
           item={viewItem}

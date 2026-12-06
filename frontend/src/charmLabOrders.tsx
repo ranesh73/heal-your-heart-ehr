@@ -2674,46 +2674,57 @@ export function PlotModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.5)",
+        background: "rgba(15, 23, 42, 0.45)",
         zIndex: 250,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        padding: "16px",
       }}
     >
       <div
         style={{
           background: "#ffffff",
           borderRadius: "6px",
+          border: "1px solid #e2e8f0",
           width: "680px",
           maxWidth: "95vw",
-          padding: "24px",
-          boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+          padding: "20px",
+          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", paddingBottom: "12px", borderBottom: "1px solid #f1f5f9" }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>Parameter Trend Plot</h3>
-            <div style={{ fontSize: "0.82rem", color: "#64748b", marginTop: "2px" }}>
-              {pName} · [ {pMrn} ]
+            <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: "#0f172a" }}>Laboratory Parameter Trend</h3>
+            <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px", fontVariantNumeric: "tabular-nums lining-nums" }}>
+              <span style={{ fontWeight: 500, color: "#1e293b" }}>{pName}</span> · <span style={{ fontFamily: "ui-monospace, monospace" }}>{pMrn}</span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", padding: "4px", borderRadius: "4px" }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Parameter Selector */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px" }}>
-          <label style={{ fontSize: "0.85rem", fontWeight: 600, color: "#334155" }}>Analyte Parameter:</label>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
+          <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Analyte parameter:</label>
           <select
             value={selectedParam}
             onChange={(e) => setSelectedParam(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: "4px", border: "1px solid #cbd5e1", fontSize: "0.85rem", minWidth: "220px" }}
+            style={{
+              height: "32px",
+              padding: "4px 10px",
+              borderRadius: "4px",
+              border: "1px solid #cbd5e1",
+              fontSize: "12px",
+              minWidth: "220px",
+              background: "#ffffff",
+              color: "#1e293b",
+            }}
           >
             {availableParams.map((p) => (
               <option key={p} value={p}>{p}</option>
@@ -2722,15 +2733,15 @@ export function PlotModal({
         </div>
 
         {/* SVG Chart */}
-        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "20px", marginBottom: "20px" }}>
+        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "16px", marginBottom: "16px" }}>
           <svg viewBox="0 0 500 200" style={{ width: "100%", height: "200px" }}>
             <line x1="40" y1="20" x2="480" y2="20" stroke="#e2e8f0" strokeDasharray="3,3" />
             <line x1="40" y1="80" x2="480" y2="80" stroke="#e2e8f0" strokeDasharray="3,3" />
             <line x1="40" y1="140" x2="480" y2="140" stroke="#e2e8f0" strokeDasharray="3,3" />
-            <line x1="40" y1="170" x2="480" y2="170" stroke="#94a3b8" />
+            <line x1="40" y1="170" x2="480" y2="170" stroke="#cbd5e1" />
 
             {refInfo.min !== undefined && refInfo.max !== undefined && (
-              <rect x="40" y="60" width="440" height="70" fill="rgba(22, 163, 74, 0.08)" />
+              <rect x="40" y="60" width="440" height="70" fill="rgba(11, 110, 117, 0.08)" />
             )}
 
             {points.map((pt, i) => {
@@ -2744,13 +2755,28 @@ export function PlotModal({
               return (
                 <g key={i}>
                   {nextPt && (
-                    <line x1={x} y1={y} x2={nextX} y2={nextY} stroke="#0284c7" strokeWidth="2.5" />
+                    <line x1={x} y1={y} x2={nextX} y2={nextY} stroke="#0B6E75" strokeWidth="2" />
                   )}
-                  <circle cx={x} cy={y} r="5" fill={isAbn ? "#dc2626" : "#0284c7"} stroke="#fff" strokeWidth="2" />
-                  <text x={x} y={y - 10} textAnchor="middle" fontSize="11" fontWeight="bold" fill={isAbn ? "#dc2626" : "#0f172a"}>
+                  <circle cx={x} cy={y} r="4.5" fill={isAbn ? "#e11d48" : "#0B6E75"} stroke="#ffffff" strokeWidth="2" />
+                  <text
+                    x={x}
+                    y={y - 9}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill={isAbn ? "#be123c" : "#0f172a"}
+                    style={{ fontVariantNumeric: "tabular-nums lining-nums" }}
+                  >
                     {pt.value} {pt.unit}
                   </text>
-                  <text x={x} y="190" textAnchor="middle" fontSize="10" fill="#64748b">
+                  <text
+                    x={x}
+                    y="188"
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#64748b"
+                    style={{ fontVariantNumeric: "tabular-nums lining-nums" }}
+                  >
                     {pt.date}
                   </text>
                 </g>
@@ -2763,7 +2789,17 @@ export function PlotModal({
           <button
             type="button"
             onClick={onClose}
-            style={{ padding: "6px 16px", borderRadius: "4px", background: "#f1f5f9", border: "1px solid #cbd5e1", fontSize: "0.85rem", cursor: "pointer" }}
+            style={{
+              height: "32px",
+              padding: "0 16px",
+              borderRadius: "4px",
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              fontSize: "12px",
+              fontWeight: 500,
+              color: "#334155",
+              cursor: "pointer",
+            }}
           >
             Close
           </button>
@@ -6534,17 +6570,19 @@ export function PrintRequisitionView({
   }, [order]);
 
   return (
-    <div style={{ maxWidth: "780px", margin: "0 auto", padding: "20px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+    <div style={{ maxWidth: "780px", margin: "0 auto", padding: "16px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
         <button
           type="button"
           onClick={() => window.print()}
           style={{
-            backgroundColor: "#ea580c",
+            backgroundColor: "#0B6E75",
             color: "#fff",
             border: "none",
             borderRadius: "4px",
-            padding: "8px 16px",
+            height: "32px",
+            padding: "0 16px",
+            fontSize: "12px",
             fontWeight: 600,
             cursor: "pointer",
             display: "flex",
@@ -6552,7 +6590,7 @@ export function PrintRequisitionView({
             gap: "6px",
           }}
         >
-          <Printer size={16} /> Print Requisition
+          <Printer size={14} /> Print requisition
         </button>
         <button
           type="button"
@@ -6561,11 +6599,15 @@ export function PrintRequisitionView({
             background: "#fff",
             border: "1px solid #cbd5e1",
             borderRadius: "4px",
-            padding: "8px 16px",
+            height: "32px",
+            padding: "0 16px",
+            fontSize: "12px",
+            fontWeight: 500,
+            color: "#334155",
             cursor: "pointer",
           }}
         >
-          Back to Orders
+          Back to orders
         </button>
       </div>
 

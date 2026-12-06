@@ -1084,8 +1084,9 @@ export function EncounterSoapWorkspace(props: EncounterSoapWorkspaceProps) {
                                     key={t.id || t.name}
                                     type="button"
                                     onClick={() => {
+                                      const isEecp = (t.name || "").toLowerCase().includes("eecp");
                                       applyTemplate(t.name);
-                                      setTemplateFormExpanded(false);
+                                      setTemplateFormExpanded(!isEecp);
                                     }}
                                     className={`w-full px-3 py-1.5 text-left text-[12.5px] flex items-center justify-between hover:bg-slate-50 cursor-pointer ${
                                       selectedTemplate === t.name

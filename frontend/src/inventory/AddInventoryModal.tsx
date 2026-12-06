@@ -152,8 +152,8 @@ export function AddInventoryModal({
             }}
           >
             <div style={{ borderBottom: "1px solid #f1f5f9", paddingBottom: 6 }}>
-              <h4 style={{ margin: 0, fontSize: 14, color: "#0f766e", fontWeight: 700 }}>
-                1. Product Details
+              <h4 style={{ margin: 0, fontSize: 14, color: "#0B6E75", fontWeight: 600 }}>
+                1. Product details
               </h4>
             </div>
 
@@ -212,7 +212,7 @@ export function AddInventoryModal({
                   <button
                     type="button"
                     onClick={onOpenCategoryModal}
-                    style={{ fontSize: 11, color: "#0d9488", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}
+                    style={{ fontSize: 11, color: "#0B6E75", fontWeight: 600, background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}
                   >
                     <Plus size={11} /> New
                   </button>
@@ -442,8 +442,8 @@ export function AddInventoryModal({
             }}
           >
             <div style={{ borderBottom: "1px solid #f1f5f9", paddingBottom: 6 }}>
-              <h4 style={{ margin: 0, fontSize: 14, color: "#0f766e", fontWeight: 700 }}>
-                2. Opening Stock Details
+              <h4 style={{ margin: 0, fontSize: 14, color: "#0B6E75", fontWeight: 600 }}>
+                2. Opening stock details
               </h4>
               {editItem && (
                 <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
@@ -461,7 +461,7 @@ export function AddInventoryModal({
                   <button
                     type="button"
                     onClick={onOpenSupplierModal}
-                    style={{ fontSize: 11, color: "#0d9488", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}
+                    style={{ fontSize: 11, color: "#0B6E75", fontWeight: 600, background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}
                   >
                     <Plus size={11} /> New
                   </button>

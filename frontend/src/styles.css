@@ -4,6 +4,36 @@
 @tailwind utilities;
 
 :root {
+  /* shadcn/ui Slate + Clinical Sidebar CSS variables (non-destructive) */
+  --background: 210 20% 98%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 184 83% 25%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 184 83% 25%;
+  --radius: 0.375rem;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 215 25% 27%;
+  --sidebar-primary: 184 83% 25%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 174 43% 95%;
+  --sidebar-accent-foreground: 184 83% 25%;
+  --sidebar-border: 214.3 31.8% 91.4%;
+  --sidebar-ring: 184 83% 25%;
+
   /* Brand Identity - Heal Your Heart EHR */
   --brand-teal-deep: #164E52;
   --brand-teal-primary: #168C89;
@@ -1251,9 +1281,9 @@ main.main-patient-chart {
   padding: 0 !important;
 }
 
-.modal.charm-clinical-modal > .modal-head,
-.modal.charm-modal-container > .modal-head,
-.modal:has(.charm-modal-form) > .modal-head,
+.modal.charm-clinical-modal>.modal-head,
+.modal.charm-modal-container>.modal-head,
+.modal:has(.charm-modal-form)>.modal-head,
 .modal-head {
   flex: 0 0 auto !important;
   flex-shrink: 0 !important;
@@ -1273,16 +1303,16 @@ main.main-patient-chart {
   box-sizing: border-box !important;
 }
 
-.modal.charm-clinical-modal > form,
-.modal.charm-clinical-modal > div.charm-modal-form,
-.modal.charm-clinical-modal > div:not(.modal-head):not(.charm-modal-scroll-body):not(.charm-modal-footer),
-.modal.charm-modal-container > form,
-.modal.charm-modal-container > div.charm-modal-form,
-.modal.charm-modal-container > div:not(.modal-head):not(.charm-modal-scroll-body):not(.charm-modal-footer),
-.modal:has(.charm-modal-footer) > form,
-.modal:has(.charm-modal-footer) > div.charm-modal-form,
-.modal > form.charm-modal-form,
-.modal > div.charm-modal-form {
+.modal.charm-clinical-modal>form,
+.modal.charm-clinical-modal>div.charm-modal-form,
+.modal.charm-clinical-modal>div:not(.modal-head):not(.charm-modal-scroll-body):not(.charm-modal-footer),
+.modal.charm-modal-container>form,
+.modal.charm-modal-container>div.charm-modal-form,
+.modal.charm-modal-container>div:not(.modal-head):not(.charm-modal-scroll-body):not(.charm-modal-footer),
+.modal:has(.charm-modal-footer)>form,
+.modal:has(.charm-modal-footer)>div.charm-modal-form,
+.modal>form.charm-modal-form,
+.modal>div.charm-modal-form {
   padding: 0 !important;
   margin: 0 !important;
   display: flex !important;
@@ -3894,73 +3924,81 @@ main.main-patient-chart {
 
 /* 4 Metric Cards matching CharmHealth */
 .charm-banner-cards-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: inline-flex;
+  align-items: stretch;
   flex-wrap: wrap;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .charm-stat-card {
-  min-height: 40px;
-  padding: 3px 10px;
-  border-radius: 4px;
-  border: 1px solid #e2e8f0;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 11.5px;
+  background: transparent;
+}
+
+.charm-stat-card:last-child {
+  border-right: none;
 }
 
 .charm-stat-card .card-label {
-  font-size: 9.5px;
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.4px;
+  font-size: 11px;
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0;
   color: #64748b;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .charm-stat-card .card-val {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #0f172a;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .charm-stat-card .card-val-multi {
   display: flex;
   flex-direction: column;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   color: #1e293b;
-  line-height: 1.2;
+  line-height: 1.3;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .charm-stat-card.card-allergies {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: transparent;
 }
 
 .charm-stat-card.card-allergies.has-alert {
   background: #fef2f2;
-  border-color: #fecaca;
   color: #b91c1c;
 }
 
 .charm-stat-card.card-visits,
 .charm-stat-card.card-vitals,
 .charm-stat-card.card-balance {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: transparent;
 }
 
 .charm-stat-card .card-balance-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .charm-stat-card .card-link-btn {
@@ -3968,9 +4006,13 @@ main.main-patient-chart {
   border: none;
   padding: 0;
   color: #0b6e75;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+}
+
+.charm-stat-card .card-link-btn:hover {
   text-decoration: underline;
 }
 
@@ -4022,34 +4064,37 @@ main.main-patient-chart {
   top: calc(100% + 4px);
   right: 0;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e2e8f0;
   border-radius: 6px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  min-width: 180px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  min-width: 196px;
   z-index: 100;
-  padding: 4px 0;
+  padding: 4px;
   display: flex;
   flex-direction: column;
 }
 
-.charm-dropdown-item {
+.charm-header-dropdown-menu .charm-dropdown-item {
   width: 100%;
-  padding: 7px 12px;
-  font-size: 12px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #334155;
   background: transparent;
   border: 0;
+  border-radius: 4px;
   text-align: left;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
-  transition: background 0.1s ease;
+  justify-content: flex-start;
+  gap: 10px;
+  transition: background 0.1s ease, color 0.1s ease;
 }
 
-.charm-dropdown-item:hover {
-  background: #f8fafc;
-  color: #0f766e;
+.charm-header-dropdown-menu .charm-dropdown-item:hover {
+  background: #EFF8F7;
+  color: #0B6E75;
 }
 
 /* 22-Section Navigation Layout matching CharmHealth */
@@ -5894,7 +5939,7 @@ main.main-patient-chart {
   font-size: 11.5px;
 }
 
-.charm-availability-field > span:first-child strong {
+.charm-availability-field>span:first-child strong {
   color: #ef4444;
   font-weight: 500;
 }
@@ -5948,7 +5993,7 @@ main.main-patient-chart {
   font-weight: 600;
 }
 
-.charm-availability-search-mode > label {
+.charm-availability-search-mode>label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -6795,7 +6840,8 @@ main.main-patient-chart {
 }
 
 .charm-day-matrix-slot-cell.working-hour {
-  background-color: #fffde7; /* Authentic CharmHealth light yellow working hours */
+  background-color: #fffde7;
+  /* Authentic CharmHealth light yellow working hours */
 }
 
 .charm-day-matrix-slot-cell.off-hour {
@@ -7172,7 +7218,7 @@ main.main-patient-chart {
   font-size: 11.5px;
 }
 
-.charm-waiting-confirm-details > strong,
+.charm-waiting-confirm-details>strong,
 .charm-waiting-schedule-title {
   display: block;
   margin-bottom: 8px;
@@ -7265,13 +7311,13 @@ main.main-patient-chart {
   font-size: 9px;
 }
 
-.charm-waiting-schedule-slot > span {
+.charm-waiting-schedule-slot>span {
   padding: 3px 4px;
   border-right: 1px solid #cbd5e1;
   text-align: right;
 }
 
-.charm-waiting-schedule-slot > button {
+.charm-waiting-schedule-slot>button {
   min-width: 0;
   padding: 2px 4px;
   border: 0;
@@ -7282,7 +7328,7 @@ main.main-patient-chart {
   cursor: pointer;
 }
 
-.charm-waiting-schedule-slot > button.occupied {
+.charm-waiting-schedule-slot>button.occupied {
   background: #fbbf24;
   color: #7c2d12;
   cursor: not-allowed;
@@ -8500,7 +8546,8 @@ main.main-encounter {
   margin-bottom: 14px;
   padding: 8px 14px;
   border-radius: 4px;
-  background-color: #F0E5F8; /* Default lavender pastel */
+  background-color: #F0E5F8;
+  /* Default lavender pastel */
   border-left: 5px solid #C6B3CA;
   border-bottom: none;
   -webkit-print-color-adjust: exact !important;
@@ -8517,68 +8564,81 @@ main.main-encounter {
 
 /* Distinct approved pastel palettes for each Chart Notes clinical section */
 #sec-cc .charm-section-header {
-  background-color: #F0E5F8 !important; /* Wisteria / Lavender */
+  background-color: #F0E5F8 !important;
+  /* Wisteria / Lavender */
   border-left: 5px solid #C6B3CA !important;
 }
 
 #sec-sym .charm-section-header {
-  background-color: #E8F5E9 !important; /* Mint / Sage */
+  background-color: #E8F5E9 !important;
+  /* Mint / Sage */
   border-left: 5px solid #AECBB8 !important;
 }
 
 #sec-hpi .charm-section-header {
-  background-color: #E1ECFA !important; /* Dewpoint / Soft Blue */
+  background-color: #E1ECFA !important;
+  /* Dewpoint / Soft Blue */
   border-left: 5px solid #C1DBDF !important;
 }
 
 #sec-pmh .charm-section-header {
-  background-color: #F8E1EA !important; /* Rose / Peony */
+  background-color: #F8E1EA !important;
+  /* Rose / Peony */
   border-left: 5px solid #E79897 !important;
 }
 
 #sec-fh .charm-section-header,
 #sec-sh .charm-section-header {
-  background-color: #FFF7ED !important; /* Cream / Fennel */
+  background-color: #FFF7ED !important;
+  /* Cream / Fennel */
   border-left: 5px solid #EBDEC0 !important;
 }
 
 #sec-allergies .charm-section-header {
-  background-color: #FEE2E2 !important; /* Soft Coral */
+  background-color: #FEE2E2 !important;
+  /* Soft Coral */
   border-left: 5px solid #FCA5A5 !important;
 }
 
 #sec-vitals .charm-section-header {
-  background-color: #F4F3E6 !important; /* Pistachio */
+  background-color: #F4F3E6 !important;
+  /* Pistachio */
   border-left: 5px solid #C6C09C !important;
 }
 
 #sec-pe .charm-section-header {
-  background-color: #FFEFE6 !important; /* Peach / Honey */
+  background-color: #FFEFE6 !important;
+  /* Peach / Honey */
   border-left: 5px solid #FCAC83 !important;
 }
 
 #sec-ros .charm-section-header {
-  background-color: #E0F2FE !important; /* Sky Blue */
+  background-color: #E0F2FE !important;
+  /* Sky Blue */
   border-left: 5px solid #7DD3FC !important;
 }
 
 #sec-assessment .charm-section-header {
-  background-color: #F0E5F8 !important; /* Lavender */
+  background-color: #F0E5F8 !important;
+  /* Lavender */
   border-left: 5px solid #C6B3CA !important;
 }
 
 #sec-plan .charm-section-header {
-  background-color: #E8F5E9 !important; /* Mint */
+  background-color: #E8F5E9 !important;
+  /* Mint */
   border-left: 5px solid #AECBB8 !important;
 }
 
 #sec-diet .charm-section-header {
-  background-color: #E1ECFA !important; /* Dewpoint */
+  background-color: #E1ECFA !important;
+  /* Dewpoint */
   border-left: 5px solid #C1DBDF !important;
 }
 
 #sec-tmt .charm-section-header {
-  background-color: #F4F3E6 !important; /* Pistachio */
+  background-color: #F4F3E6 !important;
+  /* Pistachio */
   border-left: 5px solid #C6C09C !important;
 }
 
@@ -9427,7 +9487,7 @@ main.main-encounter {
   width: 100%;
 }
 
-.charm-clinical-section > .charm-section-header,
+.charm-clinical-section>.charm-section-header,
 .charm-section-header {
   display: flex;
   align-items: center;
@@ -10355,7 +10415,7 @@ main.main-encounter {
   font-size: 13px;
 }
 
-.clinical-flowsheet-selector > button {
+.clinical-flowsheet-selector>button {
   display: grid;
   width: 23px;
   height: 23px;
@@ -10369,7 +10429,7 @@ main.main-encounter {
   cursor: pointer;
 }
 
-.clinical-flowsheet-selector > button:hover {
+.clinical-flowsheet-selector>button:hover {
   background: #fff5ef;
 }
 
@@ -10516,7 +10576,7 @@ main.main-encounter {
 }
 
 .clinical-flowsheet-date-heading,
-.clinical-flowsheet-date-heading > div {
+.clinical-flowsheet-date-heading>div {
   display: block;
 }
 
@@ -10618,7 +10678,7 @@ main.main-encounter {
   background: var(--bg-surface);
 }
 
-.clinical-flowsheet-form-header > label {
+.clinical-flowsheet-form-header>label {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -10637,7 +10697,7 @@ main.main-encounter {
   font: inherit;
 }
 
-.clinical-flowsheet-form-header > div {
+.clinical-flowsheet-form-header>div {
   display: flex;
   flex: 0 0 auto;
   gap: 7px;
@@ -10711,7 +10771,7 @@ main.main-encounter {
   grid-column: 1 / -1;
 }
 
-.clinical-flowsheet-field > span {
+.clinical-flowsheet-field>span {
   display: block;
 }
 
@@ -10748,8 +10808,8 @@ main.main-encounter {
   border-radius: 0 !important;
 }
 
-.clinical-flowsheet-input-wrap > span,
-.clinical-flowsheet-bp-input > small {
+.clinical-flowsheet-input-wrap>span,
+.clinical-flowsheet-bp-input>small {
   padding: 0 9px;
   color: #8490a0;
   font-size: 11px;
@@ -10811,7 +10871,7 @@ main.main-encounter {
   border-radius: 0 !important;
 }
 
-.clinical-flowsheet-bp-input > span {
+.clinical-flowsheet-bp-input>span {
   flex: 0 0 auto;
   padding: 0 3px;
   color: #94a3b8;
@@ -10980,7 +11040,7 @@ main.main-encounter {
     flex-direction: column;
   }
 
-  .clinical-flowsheet-form-header > div {
+  .clinical-flowsheet-form-header>div {
     justify-content: flex-end;
   }
 
@@ -12468,7 +12528,7 @@ textarea.charm-input {
   gap: 14px;
 }
 
-.charm-new-enc-modal .charm-form-row > label {
+.charm-new-enc-modal .charm-form-row>label {
   font-size: 13px;
   color: #334155;
   text-align: right;
@@ -12594,6 +12654,7 @@ textarea.charm-input {
   cursor: pointer;
   padding: 2px 4px;
 }
+
 .charm-patient-clear-btn:hover {
   color: #475569;
 }
@@ -12794,6 +12855,7 @@ textarea.charm-input {
   cursor: pointer;
   padding: 0;
 }
+
 .charm-dp-link:hover {
   text-decoration: underline;
 }
@@ -14563,10 +14625,25 @@ textarea.charm-input {
   margin-bottom: 10px;
 }
 
-.help-card-icon-wrap.cardiology { background: #fee2e2; color: #dc2626; }
-.help-card-icon-wrap.eecp { background: #e0f2fe; color: #0284c7; }
-.help-card-icon-wrap.labs { background: #fef3c7; color: #d97706; }
-.help-card-icon-wrap.billing { background: #dcfce7; color: #16a34a; }
+.help-card-icon-wrap.cardiology {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.help-card-icon-wrap.eecp {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.help-card-icon-wrap.labs {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.help-card-icon-wrap.billing {
+  background: #dcfce7;
+  color: #16a34a;
+}
 
 .help-quick-card h4 {
   font-size: 13.5px;
@@ -14942,7 +15019,10 @@ textarea.charm-input {
 .charm-slider {
   position: absolute;
   cursor: pointer;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background-color: #cbd5e1;
   transition: 0.2s;
 }
@@ -14958,11 +15038,11 @@ textarea.charm-input {
   transition: 0.2s;
 }
 
-.charm-switch input:checked + .charm-slider {
+.charm-switch input:checked+.charm-slider {
   background-color: var(--brand-teal-primary);
 }
 
-.charm-switch input:checked + .charm-slider:before {
+.charm-switch input:checked+.charm-slider:before {
   transform: translateX(16px);
 }
 
@@ -15036,10 +15116,21 @@ textarea.charm-input {
   gap: 12px;
 }
 
-.audit-time { color: #64748b; }
-.audit-actor { color: #38bdf8; }
-.audit-event { color: #4ade80; }
-.audit-target { color: #facc15; }
+.audit-time {
+  color: #64748b;
+}
+
+.audit-actor {
+  color: #38bdf8;
+}
+
+.audit-event {
+  color: #4ade80;
+}
+
+.audit-target {
+  color: #facc15;
+}
 
 /* ==========================================================================
    CHARMHEALTH DEDICATED SETTINGS SUBPAGES & TABS
@@ -18266,7 +18357,7 @@ textarea.charm-input {
   align-items: start;
 }
 
-.ct-charm-row > label {
+.ct-charm-row>label {
   text-align: right;
   font-size: 13px;
   color: #334155;
@@ -18295,7 +18386,7 @@ textarea.charm-input {
   gap: 4px;
 }
 
-.ct-field > span {
+.ct-field>span {
   font-size: 12px;
   font-weight: 600;
   color: #475569;
@@ -18938,7 +19029,7 @@ textarea.charm-input {
   align-items: start;
 }
 
-.pr-form-row > label,
+.pr-form-row>label,
 .pr-label-col {
   text-align: right;
   font-size: 13px;
@@ -19740,7 +19831,7 @@ textarea.charm-input {
   align-items: start;
 }
 
-.pa-form-row > label {
+.pa-form-row>label {
   text-align: right;
   font-size: 13px;
   font-weight: 500;
@@ -20049,10 +20140,12 @@ textarea.charm-input {
     opacity: 0;
     transform: scale(0.92) translateY(-6px) rotate(-1.5deg);
   }
+
   70% {
     opacity: 1;
     transform: scale(1.015) translateY(1px) rotate(0.3deg);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) translateY(0) rotate(0deg);
@@ -20939,8 +21032,8 @@ textarea.charm-input {
 }
 
 .charm-analytics-tab-btn.active {
-  color: #00a896;
-  border-bottom-color: #00a896;
+  color: #0B6E75;
+  border-bottom-color: #0B6E75;
   font-weight: 600;
 }
 
@@ -20953,15 +21046,15 @@ textarea.charm-input {
 
 /* Left Report Menu Sidebar */
 .charm-analytics-sidebar {
-  width: 240px;
-  min-width: 240px;
+  width: 232px;
+  min-width: 232px;
   background: #ffffff;
   border-right: 1px solid #e2e8f0;
   overflow-y: auto;
-  padding: 16px 0;
+  padding: 12px 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .charm-analytics-nav-group {
@@ -20970,48 +21063,48 @@ textarea.charm-input {
 }
 
 .charm-analytics-group-title {
-  padding: 6px 18px;
+  padding: 6px 16px;
   font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #1e293b;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #64748b;
 }
 
 .charm-analytics-nav-item {
   background: none;
   border: none;
   text-align: left;
-  padding: 7px 22px;
+  padding: 6px 20px;
   font-size: 13px;
   color: #475569;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .charm-analytics-nav-item:hover {
-  background: #f1f5f9;
+  background: #f8fafc;
   color: #0f172a;
 }
 
 .charm-analytics-nav-item.active {
-  background: #f0fdfa;
-  color: #0d9488;
+  background: #EFF8F7;
+  color: #0B6E75;
   font-weight: 600;
-  border-left: 3px solid #0d9488;
+  border-left: 3px solid #0B6E75;
 }
 
 /* Right Main Canvas */
 .charm-analytics-canvas {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 16px 24px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 /* Filter Strip */
@@ -21024,42 +21117,43 @@ textarea.charm-input {
   border-radius: 6px;
   padding: 10px 16px;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
 }
 
 .charm-analytics-filters-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .charm-filter-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .charm-filter-field label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: #475569;
+  color: #64748b;
 }
 
 .charm-select-sm {
   height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   font-size: 12.5px;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #ffffff;
   color: #1e293b;
+  max-width: 190px;
   outline: none;
   cursor: pointer;
 }
 
 .charm-select-sm:focus {
-  border-color: #00a896;
+  border-color: #0B6E75;
 }
 
 .charm-analytics-actions-right {
@@ -21819,23 +21913,24 @@ textarea.charm-input {
 
 .charm-search-input {
   width: 100%;
-  height: 32px;
+  height: 34px;
   padding-left: 32px;
   padding-right: 10px;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  font-size: 12.5px;
+  border-radius: 4px;
+  font-size: 13px;
   outline: none;
   box-sizing: border-box;
 }
 
 .charm-search-input:focus {
-  border-color: #00a896;
+  border-color: #0B6E75;
 }
 
 .charm-drilldown-count {
   font-size: 12px;
   color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
 .charm-drilldown-table-wrap {
@@ -21844,8 +21939,17 @@ textarea.charm-input {
   border-radius: 6px;
 }
 
+.charm-analytics-root .charm-data-table th {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 10px 14px;
+}
+
 .charm-patient-link {
-  color: #006699;
+  color: #0B6E75;
   text-decoration: none;
   font-weight: 500;
 }
@@ -21985,6 +22089,7 @@ textarea.charm-input {
 
 /* Print Styles */
 @media print {
+
   .charm-analytics-sidebar,
   .charm-analytics-top-nav,
   .charm-analytics-filter-strip,
@@ -21994,6 +22099,7 @@ textarea.charm-input {
   .charm-interactive-legend {
     display: none !important;
   }
+
   .charm-analytics-root,
   .charm-analytics-workspace,
   .charm-analytics-canvas,
@@ -22157,42 +22263,44 @@ textarea.charm-input {
 }
 
 .charm-cr-select {
-  height: 28px;
-  padding: 2px 8px;
-  font-size: 12px;
-  border: 1px solid #c4c4c4;
-  border-radius: 3px;
+  height: 34px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 10px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   background: #ffffff;
-  color: #222222;
+  color: #0f172a;
   outline: none;
   cursor: pointer;
 }
 
 .charm-cr-select:focus {
-  border-color: #00a896;
+  border-color: #0B6E75;
 }
 
 .charm-cr-input {
-  height: 28px;
-  padding: 2px 8px;
-  font-size: 12px;
-  border: 1px solid #c4c4c4;
-  border-radius: 3px;
+  height: 34px;
+  padding: 2px 10px;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
   background: #ffffff;
-  color: #222222;
+  color: #0f172a;
   outline: none;
   box-sizing: border-box;
 }
 
 .charm-cr-input:focus {
-  border-color: #00a896;
+  border-color: #0B6E75;
 }
 
 .charm-cr-toggle-link {
   background: none;
   border: none;
-  color: #0088cc;
-  font-size: 12px;
+  color: #0B6E75;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -22206,16 +22314,16 @@ textarea.charm-input {
 .charm-cr-collapsible-panel {
   margin-top: 12px;
   padding: 12px;
-  background: #fbfbfb;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
 }
 
 .charm-cr-link-inline {
   background: none;
   border: none;
-  color: #0088cc;
-  font-size: 12px;
+  color: #0B6E75;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
@@ -22335,27 +22443,32 @@ textarea.charm-input {
     padding-bottom: 12px;
     margin-bottom: 20px;
   }
+
   .print-clinic-name {
     font-size: 20px;
     font-weight: 800;
     color: #006699;
     letter-spacing: 0.05em;
   }
+
   .print-clinic-sub {
     font-size: 12px;
     color: #475569;
     margin: 2px 0 6px 0;
   }
+
   .print-report-name {
     font-size: 15px;
     font-weight: 700;
     color: #0f172a;
     margin-top: 6px;
   }
+
   .print-report-meta {
     font-size: 11px;
     color: #64748b;
   }
+
   .charm-custom-sidebar,
   .charm-analytics-top-nav,
   .charm-custom-filter-card,
@@ -22363,6 +22476,7 @@ textarea.charm-input {
   .charm-drilldown-pagination {
     display: none !important;
   }
+
   .charm-custom-reports-workspace,
   .charm-custom-canvas,
   .charm-custom-results-container {
@@ -22412,13 +22526,16 @@ textarea.charm-input {
 .charm-copilot-messages::-webkit-scrollbar {
   width: 6px;
 }
+
 .charm-copilot-messages::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .charm-copilot-messages::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
 }
+
 .charm-copilot-messages::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
@@ -22477,6 +22594,7 @@ textarea.charm-input {
     opacity: 0;
     transform: scale(0.96) translateY(-4px);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -22484,7 +22602,6 @@ textarea.charm-input {
 }
 
 .ehr-dropdown-fade,
-.charm-header-dropdown-menu,
 .charm-waffle-dropdown,
 .charm-search-dropdown-anchored,
 .charm-branch-dropdown,
@@ -22502,6 +22619,3 @@ textarea.charm-input {
   animation: ehrDropdownFade 120ms cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   transform-origin: top !important;
 }
-
-
-

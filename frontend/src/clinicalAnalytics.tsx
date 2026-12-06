@@ -72,28 +72,28 @@ interface DrilldownState {
   period: string;
 }
 
-// Colors for 12 months matching screenshots
+// Unified clinical teal for single-series monthly bars
 const MONTH_COLORS: Record<string, string> = {
-  Jan: "#4A90E2",
-  Feb: "#9B59B6",
-  Mar: "#1ABC9C",
-  Apr: "#9C27B0",
-  May: "#D4A5A5",
-  Jun: "#E67E22",
-  Jul: "#2ECC71",
-  Aug: "#E91E63",
-  Sep: "#F1C40F",
-  Oct: "#5DADE2",
-  Nov: "#BB8FCE",
-  Dec: "#27AE60",
+  Jan: "#0B6E75",
+  Feb: "#0B6E75",
+  Mar: "#0B6E75",
+  Apr: "#0B6E75",
+  May: "#0B6E75",
+  Jun: "#0B6E75",
+  Jul: "#0B6E75",
+  Aug: "#0B6E75",
+  Sep: "#0B6E75",
+  Oct: "#0B6E75",
+  Nov: "#0B6E75",
+  Dec: "#0B6E75",
 };
 
-// 20 distinguishable colors for stacked categories
+// Cohesive clinical slate-to-teal palette for multi-series charts
 const PALETTE = [
-  "#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444",
-  "#EC4899", "#14B8A6", "#6366F1", "#84CC16", "#06B6D4",
-  "#D97706", "#F97316", "#A855F7", "#059669", "#E11D48",
-  "#2563EB", "#7C3AED", "#475569", "#0284C7", "#64748B"
+  "#0B6E75", "#168C89", "#334155", "#0284C7", "#D97706",
+  "#475569", "#27AAA1", "#64748B", "#084B50", "#B83B4A",
+  "#0369A1", "#94A3B8", "#0F766E", "#1E293B", "#0EA5E9",
+  "#64748B", "#0B6E75", "#475569", "#0284C7", "#334155"
 ];
 
 // ============================================================================
@@ -1255,7 +1255,7 @@ function HorizontalRankedBarChart({
                 className="charm-ranked-bar-fill"
                 style={{
                   width: `${barPct}%`,
-                  backgroundColor: PALETTE[idx % PALETTE.length],
+                  backgroundColor: "#0B6E75",
                 }}
               />
             </div>
@@ -3545,7 +3545,7 @@ function CustomReportsBuilder() {
                     <label>Conversion Status</label>
                     <select
                       className="charm-cr-select"
-                      style={{ fontWeight: 600, color: "#0D9488" }}
+                      style={{ fontWeight: 600, color: "#0B6E75" }}
                       value={filters.conversion_status || "All Demo Patients"}
                       onChange={(e) => updateFilter("conversion_status", e.target.value)}
                     >

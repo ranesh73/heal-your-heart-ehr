@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import {
   Search,
   Plus,
@@ -7,9 +7,6 @@ import {
   Check,
   AlertCircle,
   X,
-  Syringe,
-  ShieldCheck,
-  RotateCcw,
 } from "lucide-react";
 import { api, Row } from "../../api";
 import { useApp } from "../../context";
@@ -158,7 +155,7 @@ export function ManageInjectionsPage() {
           <h2 style={{ fontSize: 17, fontWeight: 700, color: "#1e293b", margin: 0 }}>
             Manage Injections
           </h2>
-          <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 2 }}>
+          <div style={{ display: "none" }}>
             Injectable medication catalog, predefined doses, administration routes and nurse notes.
           </div>
         </div>
@@ -174,7 +171,7 @@ export function ManageInjectionsPage() {
             className="charm-btn-primary-action"
             onClick={handleSaveChanges}
             style={{
-              background: "#00838f",
+              background: "#0B6E75",
               color: "#ffffff",
               border: "none",
               borderRadius: 4,
@@ -198,7 +195,6 @@ export function ManageInjectionsPage() {
           background: "#ffffff",
           border: "1px solid #e2e8f0",
           borderRadius: 6,
-          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
           padding: 20,
         }}
       >
@@ -274,7 +270,7 @@ export function ManageInjectionsPage() {
               style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}
             >
               <thead>
-                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #cbd5e1" }}>
+                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
                   <th style={{ width: 44, padding: "9px 12px", textAlign: "center" }}>
                     <input
                       type="checkbox"
@@ -285,9 +281,9 @@ export function ManageInjectionsPage() {
                       onChange={(e) => handleSelectAll(e.target.checked)}
                     />
                   </th>
-                  <th style={{ padding: "9px 12px", fontWeight: 700 }}>Injection Name</th>
-                  <th style={{ padding: "9px 12px", width: 140 }}>Verification</th>
-                  <th style={{ width: 60, padding: "9px 12px", textAlign: "center" }}>Action</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, color: "#64748b", textTransform: "none", letterSpacing: "0" }}>Injection name</th>
+                  <th style={{ padding: "8px 12px", width: 140, fontWeight: 500, fontSize: 12, color: "#64748b", textTransform: "none", letterSpacing: "0" }}>Verification</th>
+                  <th style={{ width: 60, padding: "8px 12px", textAlign: "center", fontWeight: 500, fontSize: 12, color: "#64748b", textTransform: "none", letterSpacing: "0" }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -301,7 +297,7 @@ export function ManageInjectionsPage() {
                         color: "#64748b",
                       }}
                     >
-                      <Syringe size={28} style={{ color: "#cbd5e1", margin: "0 auto 8px auto", display: "block" }} />
+
                       <strong>No injections found</strong>
                       <div style={{ fontSize: 12, marginTop: 4 }}>
                         {search ? "No catalogue items matched your search query." : "No injections configured. Click \"+ Injection\" to create."}
@@ -343,7 +339,7 @@ export function ManageInjectionsPage() {
                               gap: 4,
                             }}
                           >
-                            <ShieldCheck size={12} />
+
                             {item.verification_status === "verified" ? "Verified" : "Pending Review"}
                           </span>
                         </td>
@@ -495,7 +491,7 @@ export function ManageInjectionsPage() {
                   type="submit"
                   disabled={isSubmitting}
                   style={{
-                    background: "#00838f",
+                    background: "#0B6E75",
                     color: "#ffffff",
                     border: "none",
                     borderRadius: 4,

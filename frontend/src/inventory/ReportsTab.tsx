@@ -180,19 +180,19 @@ export function ReportsTab() {
   return (
     <div>
       {/* Sub-tab navigation */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+      <div style={{ display: "inline-flex", gap: 4, padding: 3, background: "#f1f5f9", borderRadius: 6, border: "1px solid #e2e8f0", marginBottom: 14 }}>
         <button
           type="button"
           onClick={() => setActiveSubTab("reports")}
           style={{
-            padding: "8px 16px",
-            borderRadius: 6,
-            border: "1px solid",
-            borderColor: activeSubTab === "reports" ? "#0d9488" : "#cbd5e1",
-            background: activeSubTab === "reports" ? "#f0fdfa" : "#ffffff",
-            color: activeSubTab === "reports" ? "#0f766e" : "#475569",
+            padding: "5px 12px",
+            borderRadius: 4,
+            border: "none",
+            background: activeSubTab === "reports" ? "#ffffff" : "transparent",
+            color: activeSubTab === "reports" ? "#0f172a" : "#64748b",
+            boxShadow: activeSubTab === "reports" ? "0 1px 2px rgba(15,23,42,0.06)" : "none",
             fontWeight: 600,
-            fontSize: 13,
+            fontSize: 12.5,
             cursor: "pointer",
           }}
         >
@@ -202,18 +202,18 @@ export function ReportsTab() {
           type="button"
           onClick={() => setActiveSubTab("history")}
           style={{
-            padding: "8px 16px",
-            borderRadius: 6,
-            border: "1px solid",
-            borderColor: activeSubTab === "history" ? "#0d9488" : "#cbd5e1",
-            background: activeSubTab === "history" ? "#f0fdfa" : "#ffffff",
-            color: activeSubTab === "history" ? "#0f766e" : "#475569",
+            padding: "5px 12px",
+            borderRadius: 4,
+            border: "none",
+            background: activeSubTab === "history" ? "#ffffff" : "transparent",
+            color: activeSubTab === "history" ? "#0f172a" : "#64748b",
+            boxShadow: activeSubTab === "history" ? "0 1px 2px rgba(15,23,42,0.06)" : "none",
             fontWeight: 600,
-            fontSize: 13,
+            fontSize: 12.5,
             cursor: "pointer",
           }}
         >
-          Reports Export History
+          Export history
         </button>
       </div>
 
@@ -223,19 +223,19 @@ export function ReportsTab() {
           display: "flex",
           alignItems: "flex-start",
           gap: 10,
-          background: "#f0f9ff",
-          border: "1px solid #bae6fd",
+          background: "#f8fafc",
+          border: "1px solid #e2e8f0",
           borderRadius: 6,
           padding: "10px 14px",
-          color: "#0369a1",
-          fontSize: 13,
-          marginBottom: 16,
+          color: "#475569",
+          fontSize: 12.5,
+          marginBottom: 14,
           lineHeight: 1.5,
         }}
       >
-        <AlertCircle size={16} style={{ marginTop: 2, flexShrink: 0, color: "#0284c7" }} />
+        <AlertCircle size={15} style={{ marginTop: 2, flexShrink: 0, color: "#0B6E75" }} />
         <span>
-          Reports with a period of three months can be exported directly. For reports with period exceeding three months, the export will be scheduled and the report can be exported from &apos;Report Export History&apos; section.
+          Reports covering up to 3 months export directly to CSV. Longer date ranges are queued in Export history.
         </span>
       </div>
 
@@ -249,27 +249,28 @@ export function ReportsTab() {
               alignItems: "center",
               flexWrap: "wrap",
               gap: 12,
-              marginBottom: 16,
+              marginBottom: 14,
               background: "#ffffff",
-              padding: 14,
-              borderRadius: 8,
+              padding: "12px 14px",
+              borderRadius: 6,
               border: "1px solid #e2e8f0",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <div>
-                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", marginBottom: 3 }}>
-                  Select Report
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+                  Report type
                 </label>
                 <select
                   value={selectedReport}
                   onChange={(e) => setSelectedReport(e.target.value)}
                   style={{
-                    padding: "7px 12px",
-                    borderRadius: 6,
+                    height: 34,
+                    padding: "0 10px",
+                    borderRadius: 4,
                     border: "1px solid #cbd5e1",
                     fontSize: 13,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     color: "#0f172a",
                     background: "#ffffff",
                   }}
@@ -283,26 +284,26 @@ export function ReportsTab() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", marginBottom: 3 }}>
-                  From Date
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+                  From date
                 </label>
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  style={{ height: 34, padding: "0 10px", borderRadius: 4, border: "1px solid #cbd5e1", fontSize: 13 }}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", marginBottom: 3 }}>
-                  To Date
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 4 }}>
+                  To date
                 </label>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  style={{ height: 34, padding: "0 10px", borderRadius: 4, border: "1px solid #cbd5e1", fontSize: 13 }}
                 />
               </div>
 
@@ -322,9 +323,9 @@ export function ReportsTab() {
           </div>
 
           {/* Active Report Description Sub-header */}
-          <div style={{ marginBottom: 14, padding: "8px 12px", background: "#f8fafc", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 13, color: "#475569" }}>
-            <strong>{reportTypes.find((r) => r.id === selectedReport)?.label}:</strong>{" "}
-            <em>{reportTypes.find((r) => r.id === selectedReport)?.desc}</em>
+          <div style={{ marginBottom: 14, padding: "8px 12px", background: "#f8fafc", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 12.5, color: "#475569" }}>
+            <strong style={{ color: "#0f172a" }}>{reportTypes.find((r) => r.id === selectedReport)?.label}:</strong>{" "}
+            <span>{reportTypes.find((r) => r.id === selectedReport)?.desc}</span>
           </div>
 
           <ErrorBox error={error} />
@@ -332,13 +333,13 @@ export function ReportsTab() {
           {exportMessage && (
             <div
               style={{
-                background: "#f0fdfa",
+                background: "#EFF8F7",
                 border: "1px solid #99f6e4",
-                borderRadius: 8,
-                padding: "12px 16px",
-                color: "#0f766e",
+                borderRadius: 6,
+                padding: "10px 14px",
+                color: "#0B6E75",
                 fontSize: 13,
-                marginBottom: 16,
+                marginBottom: 14,
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -358,26 +359,30 @@ export function ReportsTab() {
               body="Check your date range filter or select another report type."
             />
           ) : (
-            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8, overflowX: "auto" }}>
-              <div style={{ padding: "12px 16px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontWeight: 600, color: "#0f172a" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 6, overflowX: "auto" }}>
+              <div style={{ padding: "10px 14px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontWeight: 600, fontSize: 13.5, color: "#0f172a" }}>
                   {reportTypes.find((r) => r.id === selectedReport)?.label}
                 </span>
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Total Records: <strong>{reportData.count}</strong>
+                <span style={{ fontSize: 12, color: "#64748b", fontVariantNumeric: "tabular-nums" }}>
+                  Total records: <strong style={{ color: "#0f172a" }}>{reportData.count}</strong>
                 </span>
               </div>
 
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, textAlign: "left" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
                 <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
                     {Object.keys(reportData.rows[0])
                       .filter((k) => k !== "id")
-                      .map((k) => (
-                        <th key={k} style={{ padding: "10px 12px", textTransform: "capitalize" }}>
-                          {k.replace(/_/g, " ")}
-                        </th>
-                      ))}
+                      .map((k) => {
+                        const raw = k.replace(/_/g, " ");
+                        const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+                        return (
+                          <th key={k} style={{ padding: "10px 12px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>
+                            {label}
+                          </th>
+                        );
+                      })}
                   </tr>
                 </thead>
                 <tbody>
@@ -387,7 +392,7 @@ export function ReportsTab() {
                         .filter((k) => k !== "id")
                         .map((k) => (
                           <td key={k} style={{ padding: "10px 12px", color: "#334155" }}>
-                            {row[k] === null || row[k] === undefined ? "—" : String(row[k])}
+                            {row[k] === null || row[k] === undefined || row[k] === "" || row[k] === '""' ? "—" : String(row[k])}
                           </td>
                         ))}
                     </tr>
@@ -405,21 +410,18 @@ export function ReportsTab() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              marginBottom: 16,
+              marginBottom: 14,
               background: "#ffffff",
-              padding: 14,
-              borderRadius: 8,
+              padding: "12px 14px",
+              borderRadius: 6,
               border: "1px solid #e2e8f0",
             }}
           >
             <div>
-              <h3 style={{ margin: "0 0 2px", fontSize: 16, color: "#0f172a" }}>Report Export History</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                Audit log and scheduled downloads for inventory reports.
-              </p>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#0f172a" }}>Report export history</h3>
             </div>
             <Button variant="secondary" onClick={fetchHistory}>
-              Refresh History
+              Refresh history
             </Button>
           </div>
 
@@ -431,16 +433,16 @@ export function ReportsTab() {
               body="When you export or schedule reports, your download requests will be archived here."
             />
           ) : (
-            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8, overflowX: "auto" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 6, overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
                 <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                    <th style={{ padding: "12px 14px" }}>Report Name</th>
-                    <th style={{ padding: "12px 14px" }}>Requested By</th>
-                    <th style={{ padding: "12px 14px" }}>Date Range</th>
-                    <th style={{ padding: "12px 14px" }}>Record Count</th>
-                    <th style={{ padding: "12px 14px" }}>Status</th>
-                    <th style={{ padding: "12px 14px" }}>Timestamp</th>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Report name</th>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Requested by</th>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Date range</th>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Record count</th>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Status</th>
+                    <th style={{ padding: "10px 14px", textTransform: "none", letterSpacing: 0, fontSize: 12, fontWeight: 500, color: "#64748b" }}>Timestamp</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -462,11 +464,12 @@ export function ReportsTab() {
                         <span
                           style={{
                             fontSize: 11,
-                            padding: "2px 8px",
-                            borderRadius: 12,
+                            padding: "2px 7px",
+                            borderRadius: 4,
                             fontWeight: 600,
-                            background: "#ccfbf1",
-                            color: "#0f766e",
+                            background: "#ecfdf5",
+                            color: "#15803d",
+                            border: "1px solid #bbf7d0",
                           }}
                         >
                           {h.status || "Ready"}

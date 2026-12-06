@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { PageHeading } from "../ui";
 import { api } from "../api";
-import { Package, Truck, Tags, BarChart3 } from "lucide-react";
 import { InventoryListTab } from "./InventoryListTab";
 import { SupplierTab } from "./SupplierTab";
 import { CategoryTab } from "./CategoryTab";
@@ -40,115 +38,55 @@ export function InventoryPage() {
     fetchLookups();
   }, []);
 
-  return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "16px 20px" }}>
-      {/* Top Header */}
-      <PageHeading
-        title="Medical Inventory & Supplies"
-        eyebrow="Clinical Operations"
-        description="Comprehensive stock tracking, batch-level expiry auditing, supplier management, and dispensing controls."
-      />
+  const tabs: Array<{ id: "inventory" | "supplier" | "category" | "reports"; label: string }> = [
+    { id: "inventory", label: "Inventory" },
+    { id: "supplier", label: "Suppliers" },
+    { id: "category", label: "Categories" },
+    { id: "reports", label: "Reports" },
+  ];
 
-      {/* 4 Horizontal Tabs */}
+  return (
+    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "20px 24px" }}>
+      {/* Page Title */}
+      <div style={{ marginBottom: 12 }}>
+        <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600, color: "#0f172a", letterSpacing: 0 }}>
+          Medical inventory &amp; supplies
+        </h1>
+      </div>
+
+      {/* Horizontal Tabs */}
       <div
         style={{
           display: "flex",
-          borderBottom: "2px solid #e2e8f0",
-          marginBottom: 20,
-          gap: 4,
+          borderBottom: "1px solid #e2e8f0",
+          marginBottom: 16,
+          gap: 24,
         }}
       >
-        <button
-          type="button"
-          onClick={() => setActiveTab("inventory")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 18px",
-            border: "none",
-            borderBottom: activeTab === "inventory" ? "2px solid #0d9488" : "2px solid transparent",
-            marginBottom: -2,
-            background: "none",
-            color: activeTab === "inventory" ? "#0f766e" : "#64748b",
-            fontWeight: activeTab === "inventory" ? 700 : 500,
-            fontSize: 14,
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <Package size={17} color={activeTab === "inventory" ? "#0d9488" : "#94a3b8"} />
-          Inventory
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("supplier")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 18px",
-            border: "none",
-            borderBottom: activeTab === "supplier" ? "2px solid #0d9488" : "2px solid transparent",
-            marginBottom: -2,
-            background: "none",
-            color: activeTab === "supplier" ? "#0f766e" : "#64748b",
-            fontWeight: activeTab === "supplier" ? 700 : 500,
-            fontSize: 14,
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <Truck size={17} color={activeTab === "supplier" ? "#0d9488" : "#94a3b8"} />
-          Supplier
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("category")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 18px",
-            border: "none",
-            borderBottom: activeTab === "category" ? "2px solid #0d9488" : "2px solid transparent",
-            marginBottom: -2,
-            background: "none",
-            color: activeTab === "category" ? "#0f766e" : "#64748b",
-            fontWeight: activeTab === "category" ? 700 : 500,
-            fontSize: 14,
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <Tags size={17} color={activeTab === "category" ? "#0d9488" : "#94a3b8"} />
-          Category
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("reports")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 18px",
-            border: "none",
-            borderBottom: activeTab === "reports" ? "2px solid #0d9488" : "2px solid transparent",
-            marginBottom: -2,
-            background: "none",
-            color: activeTab === "reports" ? "#0f766e" : "#64748b",
-            fontWeight: activeTab === "reports" ? 700 : 500,
-            fontSize: 14,
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <BarChart3 size={17} color={activeTab === "reports" ? "#0d9488" : "#94a3b8"} />
-          Reports
-        </button>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                padding: "10px 2px",
+                border: "none",
+                borderBottom: isActive ? "2px solid #0B6E75" : "2px solid transparent",
+                marginBottom: -1,
+                background: "none",
+                color: isActive ? "#0B6E75" : "#64748b",
+                fontWeight: isActive ? 600 : 500,
+                fontSize: 13.5,
+                cursor: "pointer",
+                transition: "color 0.12s ease",
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Panels */}

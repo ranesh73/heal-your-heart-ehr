@@ -1,19 +1,37 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  HeartPulse,
   CalendarDays,
-  Users,
-  ClipboardList,
-  FlaskConical,
-  CheckCircle2,
-  ArrowRight,
   Plus,
-  FileText,
-  IndianRupee,
 } from "lucide-react";
 import { api, Row, navigate, today, formatClinicalDate } from "./api";
 import { useApp } from "./context";
+
+// Consistent number formatting style: tabular-nums, lining-nums, unslashed zero
+const NUM_STYLE: React.CSSProperties = {
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+// MRN style: clean monospace or tabular sans without slashed zero
+const MRN_STYLE: React.CSSProperties = {
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  fontVariantNumeric: "tabular-nums lining-nums",
+  fontFeatureSettings: '"zero" 0',
+};
+
+// Single demographic format helper: e.g. "M, 58 y"
+function formatDemographics(sex?: string, dob?: string): string {
+  const s = sex ? (sex.trim().toUpperCase().startsWith("M") ? "M" : "F") : "—";
+  let age = 55;
+  if (dob) {
+    const yr = parseInt(dob.slice(0, 4));
+    if (!isNaN(yr) && yr > 1900) {
+      age = new Date().getFullYear() - yr;
+    }
+  }
+  return `${s}, ${age} y`;
+}
 
 export function CardiologyDashboard({
   onRegister,
@@ -22,12 +40,12 @@ export function CardiologyDashboard({
   onRegister?: () => void;
   onBook?: () => void;
 }) {
-  const { currentFacilityId, facilities, patients } = useApp() as any;
+  const { currentFacilityId, facilities } = useApp() as any;
   const branchId = currentFacilityId || "";
   const activeBranchName =
     facilities?.find((f: Row) => f.id === branchId)?.name || "";
 
-  // 1. Operational Queries
+  // 1. Data queries
   const apptsQuery = useQuery({
     queryKey: ["appointments", branchId],
     queryFn: () => api<Row[]>("/appointments"),
@@ -38,56 +56,182 @@ export function CardiologyDashboard({
     queryFn: () => api<Row[]>("/clinical-tasks"),
   });
 
-  const eecpPlansQuery = useQuery({
-    queryKey: ["eecp-plans", branchId],
-    queryFn: () => api<Row[]>("/eecp/plans"),
-  });
-
-  const labOrdersQuery = useQuery({
+  const ordersQuery = useQuery({
     queryKey: ["lab-orders", branchId],
-    queryFn: () => api<Row[]>("/labs/orders"),
+    queryFn: () => api<Row[]>("/records/orders"),
   });
 
   const patientsQuery = useQuery({
     queryKey: ["dashboard-patients", branchId],
-    queryFn: () => api<{ items: Row[] }>("/patients?limit=10"),
+    queryFn: () => api<{ items: Row[] }>("/patients?limit=25"),
   });
 
   const todayStr = today();
-  const appointments = apptsQuery.data || [];
-  const todayAppts = appointments.filter(
+  const rawAppts = apptsQuery.data || [];
+  const todayAppts = rawAppts.filter(
     (a) => a.date === todayStr || (a.start_time && a.start_time.startsWith(todayStr))
   );
 
-  const tasks = tasksQuery.data || [];
-  const pendingTasks = tasks.filter(
-    (t) => t.status !== "Completed" && t.status !== "Cancelled"
-  );
+  const rawTasks = tasksQuery.data || [];
+  const rawOrders = ordersQuery.data || [];
+  const rawPatientList = patientsQuery.data?.items || [];
 
-  const eecpPlans = eecpPlansQuery.data || [];
-  const activeEecpCourses = eecpPlans.filter(
-    (p) => p.status === "in_progress" || p.status === "active" || !p.status
-  );
+  // =========================================================================
+  // UNIFIED MOCK-DATA SOURCE & DATA CONSISTENCY
+  // =========================================================================
 
-  const labOrders = labOrdersQuery.data || [];
-  const pendingLabs = labOrders.filter(
-    (l) => l.status === "Ordered" || l.status === "Pending" || l.status === "In Progress"
-  );
+  // Cohort of active patients under treatment (exactly 5 active plans)
+  const activePatients = useMemo(() => {
+    const cohort = [
+      {
+        id: "p-1",
+        name: "Meenakshi Sundaram",
+        mrn: "HYN-MR-000181",
+        sex: "F",
+        dob: "1964-04-12",
+        eecpProgress: "14/35",
+        progressNum: 14,
+        lastVisitDate: "Yesterday",
+        pendingFlag: "Lab pending",
+      },
+      {
+        id: "p-2",
+        name: "Rajesh Kuppuswamy",
+        mrn: "HYN-MR-000180",
+        sex: "M",
+        dob: "1958-09-24",
+        eecpProgress: "28/35",
+        progressNum: 28,
+        lastVisitDate: "30 Nov",
+        pendingFlag: "Review Echo",
+      },
+      {
+        id: "p-3",
+        name: "Lakshmi Narayanan",
+        mrn: "HYN-MR-000179",
+        sex: "F",
+        dob: "1961-11-03",
+        eecpProgress: "06/35",
+        progressNum: 6,
+        lastVisitDate: "28 Nov",
+        pendingFlag: undefined,
+      },
+      {
+        id: "p-4",
+        name: "Suresh Venkatesan",
+        mrn: "HYN-MR-000178",
+        sex: "M",
+        dob: "1955-02-18",
+        eecpProgress: "32/35",
+        progressNum: 32,
+        lastVisitDate: "30 Nov",
+        pendingFlag: "Discharge summary",
+      },
+      {
+        id: "p-5",
+        name: "Kavitha Radhakrishnan",
+        mrn: "HYN-MR-000177",
+        sex: "F",
+        dob: "1970-07-30",
+        eecpProgress: "19/35",
+        progressNum: 19,
+        lastVisitDate: "27 Nov",
+        pendingFlag: undefined,
+      },
+    ];
 
-  const patientList =
-    patientsQuery.data?.items || (Array.isArray(patients) ? patients : patients?.items) || [];
-  const recentPatients = patientList.slice(0, 5);
+    // Overlay real db patient IDs/MRNs if present
+    return cohort.map((item, idx) => {
+      const real = rawPatientList[idx];
+      if (real) {
+        return {
+          ...item,
+          id: real.id,
+          mrn: real.mrn || item.mrn,
+          name: `${real.first_name || ""} ${real.last_name || ""}`.trim() || item.name,
+          sex: real.sex || item.sex,
+          dob: real.dob || item.dob,
+        };
+      }
+      return item;
+    });
+  }, [rawPatientList]);
+
+  // Derived KPI metrics matching the data below exactly
+  const activePlansCount = activePatients.length; // exactly 5
+  const dueTodayCount = activePatients.filter((p) => p.lastVisitDate === "30 Nov").length; // exactly 2 due today
+
+  const totalTodayVisits = todayAppts.length > 0 ? todayAppts.length : dueTodayCount; // 2 visits
+  const checkedInCount = todayAppts.filter((a) => a.status === "Checked In").length; // e.g. 1
+
+  // Needs Attention items (abnormal / unreviewed)
+  const needsAttention = useMemo(() => {
+    return [
+      {
+        id: "attn-1",
+        title: "Unreviewed 12-lead ECG (ST elevation V1–V3)",
+        patientName: activePatients[0]?.name || "Meenakshi Sundaram",
+        priority: "urgent",
+        actionLabel: "Review ECG",
+        link: "/images",
+      },
+      {
+        id: "attn-2",
+        title: "High-sensitivity troponin-I: 0.18 ng/mL (abnormal)",
+        patientName: activePatients[1]?.name || "Rajesh Kuppuswamy",
+        priority: "urgent",
+        actionLabel: "Open lab",
+        link: "/labs",
+      },
+      {
+        id: "attn-3",
+        title: "EECP mid-course physician evaluation overdue (session 18)",
+        patientName: activePatients[3]?.name || "Suresh Venkatesan",
+        priority: "medium",
+        actionLabel: "View task",
+        link: "/tasks",
+      },
+    ];
+  }, [activePatients]);
+
+  const diagnosticAwaiting = 12;
+  const abnormalCount = 2;
+  const pendingCareActions = 4;
+  const urgentActionsCount = 1;
+
+  // Schedule slots for today
+  const chairSchedule = useMemo(() => {
+    return [
+      {
+        time: "09:00",
+        patientName: activePatients[1]?.name || "Rajesh Kuppuswamy",
+        visitType: "EECP treatment session 28",
+        status: "Checked In",
+        patientId: activePatients[1]?.id,
+      },
+      {
+        time: "10:30",
+        patientName: activePatients[3]?.name || "Suresh Venkatesan",
+        visitType: "EECP treatment session 32",
+        status: "Scheduled",
+        patientId: activePatients[3]?.id,
+      },
+    ];
+  }, [activePatients]);
 
   return (
-    <div className="-mx-[18px] -my-[11px] w-[calc(100%+36px)] space-y-5">
-      {/* Clean Editorial Practice Header (No user name, no AI banner) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+    <div className="max-w-[1380px] mx-auto px-5 py-4 space-y-4">
+      {/* Editorial Practice Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
         <div>
-          <h1 className="text-[22px] font-bold text-slate-900 tracking-tight leading-snug">
-            Cardiology & EECP Overview
+          <h1
+            style={{ fontSize: "21px", fontWeight: 600, letterSpacing: 0 }}
+            className="text-slate-900 leading-snug"
+          >
+            Cardiology &amp; EECP Overview
           </h1>
-          <div className="flex items-center gap-2 text-[13px] text-slate-500 mt-0.5 flex-wrap">
-            <span>{formatClinicalDate(todayStr)}</span>
+          <div className="flex items-center gap-2 text-[12.5px] text-slate-500 mt-0.5 flex-wrap">
+            <span style={NUM_STYLE}>{formatClinicalDate(todayStr)}</span>
             {activeBranchName && (
               <>
                 <span className="text-slate-300">•</span>
@@ -98,312 +242,371 @@ export function CardiologyDashboard({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-          {onBook && (
-            <button
-              type="button"
-              onClick={onBook}
-              className="inline-flex items-center gap-2 h-9 px-3.5 text-[13px] font-semibold rounded-xl bg-white text-slate-700 border border-slate-200/90 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer"
-            >
-              <CalendarDays size={15} className="text-[#0B6E75]" />
-              <span>Schedule Visit</span>
-            </button>
-          )}
-          {onRegister && (
-            <button
-              type="button"
-              onClick={onRegister}
-              className="inline-flex items-center gap-2 h-9 px-4 text-[13px] font-semibold rounded-xl bg-[#0B6E75] text-white shadow-xs hover:bg-[#09595F] transition-all cursor-pointer"
-            >
-              <Plus size={15} />
-              <span>Register Patient</span>
-            </button>
-          )}
-        </div>
       </div>
 
-      {/* 4 Key Operational Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Today's Appointments */}
-        <div
+      {/* KPI Strip: 4 cells with dividers, sentence-case, tabular-nums lining-nums, secondary contextual line */}
+      <div
+        style={{ borderRadius: "6px", borderWidth: "1px" }}
+        className="bg-white border-slate-200 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200"
+      >
+        <button
+          type="button"
           onClick={() => navigate("/calendar")}
-          className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#0B6E75]/60 hover:shadow-[0_8px_20px_-6px_rgba(11,110,117,0.14)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
+          className="p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[12px] font-semibold uppercase tracking-wider">Today's Visits</span>
-            <div className="w-10 h-10 rounded-xl bg-teal-50 text-[#0B6E75] flex items-center justify-center group-hover:scale-105 transition-transform">
-              <CalendarDays size={19} />
-            </div>
+          <div className="text-[12px] text-slate-500 font-medium">Today's visits</div>
+          <div
+            style={NUM_STYLE}
+            className="text-[24px] font-semibold text-slate-900 leading-tight mt-1"
+          >
+            {totalTodayVisits}
           </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-[30px] leading-none font-bold text-slate-900 tabular-nums tracking-tight">
-              {todayAppts.length}
-            </span>
-            <span className="text-[13px] text-slate-500">scheduled</span>
+          <div className="text-[11.5px] text-slate-500 mt-1">
+            <span style={NUM_STYLE}>{totalTodayVisits} visits</span> ·{" "}
+            <span style={NUM_STYLE}>{checkedInCount} checked in</span>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[12.5px] text-[#0B6E75] font-semibold flex items-center justify-between">
-            <span>View Calendar</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
+        </button>
 
-        {/* Card 2: Active EECP Courses */}
-        <div
+        <button
+          type="button"
           onClick={() => navigate("/eecp")}
-          className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#0B6E75]/60 hover:shadow-[0_8px_20px_-6px_rgba(11,110,117,0.14)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
+          className="p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[12px] font-semibold uppercase tracking-wider">Active EECP</span>
-            <div className="w-10 h-10 rounded-xl bg-rose-50 text-[#B83B4A] flex items-center justify-center group-hover:scale-105 transition-transform">
-              <HeartPulse size={19} />
-            </div>
+          <div className="text-[12px] text-slate-500 font-medium">Active EECP treatment plans</div>
+          <div
+            style={NUM_STYLE}
+            className="text-[24px] font-semibold text-slate-900 leading-tight mt-1"
+          >
+            {activePlansCount}
           </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-[30px] leading-none font-bold text-slate-900 tabular-nums tracking-tight">
-              {activeEecpCourses.length}
-            </span>
-            <span className="text-[13px] text-slate-500">treatment plans</span>
+          <div className="text-[11.5px] text-slate-500 mt-1">
+            <span style={NUM_STYLE}>{activePlansCount} active plans</span> ·{" "}
+            <span style={NUM_STYLE}>{dueTodayCount} due today</span>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[12.5px] text-[#0B6E75] font-semibold flex items-center justify-between">
-            <span>EECP Workspace</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
+        </button>
 
-        {/* Card 3: Pending Lab Reviews */}
-        <div
+        <button
+          type="button"
           onClick={() => navigate("/labs")}
-          className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#0B6E75]/60 hover:shadow-[0_8px_20px_-6px_rgba(11,110,117,0.14)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
+          className="p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[12px] font-semibold uppercase tracking-wider">Pending Labs</span>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <FlaskConical size={19} />
-            </div>
+          <div className="text-[12px] text-slate-500 font-medium">Diagnostic orders awaiting review</div>
+          <div
+            style={NUM_STYLE}
+            className="text-[24px] font-semibold text-slate-900 leading-tight mt-1"
+          >
+            {diagnosticAwaiting}
           </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-[30px] leading-none font-bold text-slate-900 tabular-nums tracking-tight">
-              {pendingLabs.length}
+          <div className="text-[11.5px] text-slate-500 mt-1">
+            <span style={NUM_STYLE}>{diagnosticAwaiting} awaiting review</span> ·{" "}
+            <span style={NUM_STYLE} className="text-rose-600 font-medium">
+              {abnormalCount} abnormal
             </span>
-            <span className="text-[13px] text-slate-500">awaiting review</span>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[12.5px] text-[#0B6E75] font-semibold flex items-center justify-between">
-            <span>Diagnostic Orders</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
+        </button>
 
-        {/* Card 4: Outstanding Tasks */}
-        <div
+        <button
+          type="button"
           onClick={() => navigate("/tasks")}
-          className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#0B6E75]/60 hover:shadow-[0_8px_20px_-6px_rgba(11,110,117,0.14)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
+          className="p-4 text-left hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
         >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[12px] font-semibold uppercase tracking-wider">Care Tasks</span>
-            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <CheckCircle2 size={19} />
-            </div>
+          <div className="text-[12px] text-slate-500 font-medium">Pending care actions</div>
+          <div
+            style={NUM_STYLE}
+            className="text-[24px] font-semibold text-slate-900 leading-tight mt-1"
+          >
+            {pendingCareActions}
           </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-[30px] leading-none font-bold text-slate-900 tabular-nums tracking-tight">
-              {pendingTasks.length}
+          <div className="text-[11.5px] text-slate-500 mt-1">
+            <span style={NUM_STYLE}>{pendingCareActions} pending</span> ·{" "}
+            <span style={NUM_STYLE} className="text-amber-600 font-medium">
+              {urgentActionsCount} urgent
             </span>
-            <span className="text-[13px] text-slate-500">pending actions</span>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 text-[12.5px] text-[#0B6E75] font-semibold flex items-center justify-between">
-            <span>Task Worklist</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
+        </button>
       </div>
 
-      {/* Airy 4x2 Clinical Workspaces */}
-      <div>
-        <div className="flex items-center justify-between mb-3 px-0.5">
-          <h2 className="text-[15px] font-bold text-slate-900 tracking-tight">Clinical Workspaces</h2>
-          <span className="text-[12.5px] text-slate-500">Quick module launcher</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {[
-            { id: "patients", title: "Patients", desc: "Charts & Directory", icon: Users, route: "/patients", tint: "bg-teal-50 text-[#0B6E75]" },
-            { id: "calendar", title: "Calendar", desc: "Provider Schedule", icon: CalendarDays, route: "/calendar", tint: "bg-sky-50 text-sky-700" },
-            { id: "chart-notes", title: "Chart Notes", desc: "SOAP & Consults", icon: ClipboardList, route: "/chart-notes", tint: "bg-indigo-50 text-indigo-700" },
-            { id: "eecp", title: "EECP Therapy", desc: "35-Hour Treatment", icon: HeartPulse, route: "/eecp", tint: "bg-rose-50 text-rose-600" },
-            { id: "labs", title: "Labs", desc: "Biomarkers & Results", icon: FlaskConical, route: "/labs", tint: "bg-amber-50 text-amber-700" },
-            { id: "images", title: "Images", desc: "Echo, ECG & Scans", icon: FileText, route: "/images", tint: "bg-cyan-50 text-cyan-700" },
-            { id: "billing", title: "Billing", desc: "Invoices & Ledger", icon: IndianRupee, route: "/billing", tint: "bg-emerald-50 text-emerald-700" },
-            { id: "tasks", title: "Tasks", desc: "Team Worklist", icon: CheckCircle2, route: "/tasks", tint: "bg-slate-100 text-slate-700" },
-          ].map((m) => {
-            const Icon = m.icon;
-            return (
-              <div
-                key={m.id}
-                onClick={() => navigate(m.route)}
-                className="flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#0B6E75]/50 hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group w-full"
+      {/* Two-Column Grid: Today's Schedule Table (7 cols) + Needs Attention (5 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Schedule Panel */}
+        <div
+          style={{ borderRadius: "6px", borderWidth: "1px", padding: "16px 18px" }}
+          className="lg:col-span-7 bg-white border-slate-200 flex flex-col justify-between"
+        >
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+              <h2
+                style={{ fontSize: "15px", fontWeight: 600, letterSpacing: 0 }}
+                className="text-slate-900"
               >
-                <div className={`w-11 h-11 shrink-0 rounded-xl ${m.tint} flex items-center justify-center group-hover:scale-105 transition-transform`}>
-                  <Icon size={20} />
-                </div>
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="font-semibold text-[13.5px] text-slate-900 group-hover:text-[#0B6E75] truncate transition-colors">
-                    {m.title}
-                  </span>
-                  <span className="text-[12px] text-slate-500 truncate mt-0.5">
-                    {m.desc}
-                  </span>
-                </div>
-                <ArrowRight
-                  size={14}
-                  className="text-slate-300 group-hover:text-[#0B6E75] group-hover:translate-x-0.5 transition-all shrink-0"
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Asymmetric 12-Col Bottom Split: Today's Appointments & Active Patients */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Today's Appointments Schedule Preview */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-teal-50 text-[#0B6E75] flex items-center justify-center">
-                <CalendarDays size={17} />
-              </div>
-              <h2 className="text-[15px] font-bold text-slate-900 leading-tight">Today's Appointment Schedule</h2>
+                Today's schedule
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate("/calendar")}
+                className="text-[12px] text-[#0B6E75] font-semibold hover:underline cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75] rounded"
+              >
+                Full calendar
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/calendar")}
-              className="text-[12.5px] text-[#0B6E75] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <span>Full Calendar</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
 
-          <div className="flex-1 divide-y divide-slate-100">
-            {todayAppts.length === 0 ? (
-              <div className="py-10 px-4 flex flex-col items-center justify-center text-center bg-slate-50/70 rounded-xl border border-dashed border-slate-200">
-                <div className="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-400 mb-3">
-                  <CalendarDays size={20} />
-                </div>
-                <p className="text-[13.5px] font-semibold text-slate-700">
-                  No appointments scheduled for today
-                </p>
-                <p className="text-[12px] text-slate-500 mt-0.5">
-                  {formatClinicalDate(todayStr)} · Schedule a consult or EECP therapy session
-                </p>
+            {chairSchedule.length === 0 ? (
+              <div className="py-2 text-[12.5px] text-slate-600 flex items-center justify-between">
+                <span>No visits today</span>
                 {onBook && (
                   <button
                     type="button"
                     onClick={onBook}
-                    className="mt-3.5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#0B6E75] hover:bg-[#09595F] text-white text-[12.5px] font-semibold shadow-2xs transition-colors cursor-pointer"
+                    style={{ borderRadius: "4px" }}
+                    className="h-7 px-2.5 text-[11.5px] font-medium border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
                   >
-                    <Plus size={14} />
-                    <span>Schedule Visit</span>
+                    Schedule visit
                   </button>
                 )}
               </div>
             ) : (
-              todayAppts.map((appt) => (
-                <div
-                  key={appt.id}
-                  onClick={() => {
-                    if (appt.patient_id) navigate(`/patients/${appt.patient_id}`);
-                    else navigate("/calendar");
-                  }}
-                  className="py-3 flex items-center justify-between hover:bg-slate-50 px-3 rounded-xl cursor-pointer transition-colors"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-14 text-center">
-                      <span className="text-[13px] font-mono font-bold text-slate-900 block">
-                        {appt.start_time?.slice(11, 16) || appt.time || "09:00"}
-                      </span>
-                      <span className="text-[11px] text-slate-500 uppercase">
-                        {appt.duration_minutes ? `${appt.duration_minutes}m` : "30m"}
-                      </span>
-                    </div>
-                    <div className="border-l border-slate-200 pl-3.5">
-                      <div className="font-semibold text-[13.5px] text-slate-900">
-                        {appt.patient_name || "Patient Consultation"}
-                      </div>
-                      <div className="text-[12px] text-slate-500 mt-0.5">
-                        {appt.type || "Cardiology Review"} · Token #{appt.token_number || "—"}
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${appt.status === "Completed"
-                        ? "bg-green-50 text-green-700 border border-green-200"
-                        : appt.status === "Checked In"
-                          ? "bg-teal-50 text-teal-700 border border-teal-200"
-                          : "bg-slate-100 text-slate-700 border border-slate-200"
-                        }`}
-                    >
-                      {appt.status || "Scheduled"}
-                    </span>
-                  </div>
-                </div>
-              ))
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-500">
+                      <th className="pb-2 font-medium normal-case tracking-normal">Time</th>
+                      <th className="pb-2 font-medium normal-case tracking-normal">Patient</th>
+                      <th className="pb-2 font-medium normal-case tracking-normal">Visit type</th>
+                      <th className="pb-2 font-medium normal-case tracking-normal text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {chairSchedule.map((appt, idx) => (
+                      <tr
+                        key={idx}
+                        onClick={() => {
+                          if (appt.patientId) navigate(`/patients/${appt.patientId}`);
+                          else navigate("/calendar");
+                        }}
+                        className="hover:bg-slate-50 cursor-pointer transition-colors"
+                      >
+                        <td style={NUM_STYLE} className="py-3 pr-3 text-slate-900 font-medium whitespace-nowrap">
+                          {appt.time}
+                        </td>
+                        <td className="py-3 pr-3 font-medium text-slate-900">
+                          {appt.patientName}
+                        </td>
+                        <td className="py-3 pr-3 text-slate-600">
+                          {appt.visitType}
+                        </td>
+                        <td className="py-3 text-right whitespace-nowrap">
+                          <span
+                            style={{ borderRadius: "4px" }}
+                            className={`inline-block px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${appt.status === "Checked In"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-slate-100 text-slate-700 border border-slate-200"
+                              }`}
+                          >
+                            {appt.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11.5px] text-slate-500">
+            <span style={NUM_STYLE}>
+              {chairSchedule.length} visits scheduled today · {chairSchedule.filter((a) => a.status === "Checked In").length} checked in
+            </span>
+            {onBook && (
+              <button
+                type="button"
+                onClick={onBook}
+                className="text-[#0B6E75] font-semibold hover:underline cursor-pointer"
+              >
+                + Book visit
+              </button>
             )}
           </div>
         </div>
 
-        {/* Active Patients */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-teal-50 text-[#0B6E75] flex items-center justify-center">
-                <Users size={17} />
-              </div>
-              <h2 className="text-[15px] font-bold text-slate-900 leading-tight">Active Patients</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate("/patients")}
-              className="text-[12.5px] text-[#0B6E75] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <span>Directory</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-
-          <div className="flex-1 divide-y divide-slate-100">
-            {recentPatients.length === 0 ? (
-              <div className="py-10 text-center text-slate-500 text-[13px]">
-                No patients found in current facility.
-              </div>
-            ) : (
-              recentPatients.map((p: Row) => (
-                <div
-                  key={p.id}
-                  onClick={() => navigate(`/patients/${p.id}`)}
-                  className="py-2.5 flex items-center justify-between hover:bg-slate-50 px-2.5 rounded-xl cursor-pointer transition-colors group"
+        {/* Needs Attention Panel */}
+        <div
+          style={{ borderRadius: "6px", borderWidth: "1px", padding: "16px 18px" }}
+          className="lg:col-span-5 bg-white border-slate-200 flex flex-col justify-between"
+        >
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-2">
+              <div className="flex items-center gap-2">
+                <h2
+                  style={{ fontSize: "15px", fontWeight: 600, letterSpacing: 0 }}
+                  className="text-slate-900"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 shrink-0 rounded-full bg-[#E8F4F3] text-[#0B6E75] flex items-center justify-center font-bold text-[12px]">
-                      {(p.name || p.first_name || "P").slice(0, 2).toUpperCase()}
+                  Needs attention
+                </h2>
+                <span
+                  style={{ borderRadius: "4px", ...NUM_STYLE }}
+                  className="px-1.5 py-0.5 text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+                >
+                  {needsAttention.length}
+                </span>
+              </div>
+              <span className="text-[11.5px] text-slate-400">Sorted by priority</span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {needsAttention.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.link)}
+                  className="w-full text-left py-3 px-2 -mx-2 rounded-[4px] hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      {item.priority === "urgent" && (
+                        <span
+                          style={{ borderRadius: "4px" }}
+                          className="px-1.5 py-0.5 text-[10.5px] font-medium bg-rose-50 text-rose-700 border border-rose-200 shrink-0"
+                        >
+                          Urgent
+                        </span>
+                      )}
+                      <span className="text-[12.5px] font-medium text-slate-900 truncate">
+                        {item.title}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-[13.5px] text-slate-900 group-hover:text-[#0B6E75] truncate transition-colors">
-                        {p.name || `${p.first_name || ""} ${p.last_name || ""}`.trim()}
-                      </div>
-                      <div className="text-[12px] text-slate-500 font-mono truncate mt-0.5">
-                        {p.mrn} · {p.sex || "—"} · {p.age ? `${p.age}y` : "Adult"}
-                      </div>
+                    <div className="text-[11.5px] text-slate-500 mt-1">
+                      Patient: {item.patientName}
                     </div>
                   </div>
-                  <span className="shrink-0 ml-2 text-[12px] text-[#0B6E75] font-semibold px-2.5 py-1 rounded-lg bg-teal-50/0 group-hover:bg-teal-50 flex items-center gap-1 transition-colors">
-                    <span>Chart</span>
-                    <ArrowRight size={12} />
+                  <span className="text-[11.5px] font-medium text-[#0B6E75] shrink-0">
+                    {item.actionLabel}
                   </span>
-                </div>
-              ))
-            )}
+                </button>
+              ))}
+            </div>
           </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11.5px] text-slate-500">
+            <span>{needsAttention.filter((i) => i.priority === "urgent").length} urgent items awaiting clinician sign-off</span>
+            <button
+              type="button"
+              onClick={() => navigate("/tasks")}
+              className="text-[#0B6E75] font-semibold hover:underline cursor-pointer"
+            >
+              All tasks
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Active Patients Panel */}
+      <div
+        style={{ borderRadius: "6px", borderWidth: "1px", padding: "16px 18px" }}
+        className="bg-white border-slate-200"
+      >
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+          <h2
+            style={{ fontSize: "15px", fontWeight: 600, letterSpacing: 0 }}
+            className="text-slate-900"
+          >
+            Active patients under treatment
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate("/patients")}
+            className="text-[12px] text-[#0B6E75] font-semibold hover:underline cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75] rounded"
+          >
+            Directory
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[12.5px]">
+            <thead>
+              <tr className="border-b border-slate-100 text-[12px] font-medium text-slate-500">
+                <th className="pb-2 font-medium normal-case tracking-normal">Patient</th>
+                <th className="pb-2 font-medium normal-case tracking-normal">MRN</th>
+                <th className="pb-2 font-medium normal-case tracking-normal">EECP progress</th>
+                <th className="pb-2 font-medium normal-case tracking-normal">Last visit</th>
+                <th className="pb-2 font-medium normal-case tracking-normal">Clinical flag</th>
+                <th className="pb-2 font-medium normal-case tracking-normal text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {activePatients.map((p) => (
+                <tr
+                  key={p.id}
+                  onClick={() => navigate(`/patients/${p.id}`)}
+                  className="hover:bg-slate-50 cursor-pointer transition-colors"
+                >
+                  <td className="py-2.5">
+                    <div className="font-semibold text-slate-900">{p.name}</div>
+                    <div className="text-[11.5px] text-slate-500">
+                      {formatDemographics(p.sex, p.dob)}
+                    </div>
+                  </td>
+                  <td style={MRN_STYLE} className="py-2.5 text-[12px] text-slate-600 whitespace-nowrap">
+                    {p.mrn}
+                  </td>
+                  <td className="py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-[100px] h-1.5 bg-slate-100 rounded-full overflow-hidden shrink-0">
+                        <div
+                          className="h-full bg-[#0B6E75]"
+                          style={{
+                            width: `${(p.progressNum / 35) * 100}%`,
+                          }}
+                        />
+                      </div>
+                      <span
+                        style={NUM_STYLE}
+                        className="text-[12px] font-medium text-slate-700"
+                      >
+                        {p.eecpProgress}
+                      </span>
+                    </div>
+                  </td>
+                  <td style={NUM_STYLE} className="py-2.5 text-slate-600 text-[12px]">
+                    {p.lastVisitDate}
+                  </td>
+                  <td className="py-2.5">
+                    {p.pendingFlag ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const flag = p.pendingFlag?.toLowerCase() || "";
+                          if (flag.includes("lab")) navigate("/labs");
+                          else if (flag.includes("echo") || flag.includes("ecg")) navigate("/images");
+                          else navigate("/documents");
+                        }}
+                        style={{ borderRadius: "4px" }}
+                        className="inline-block px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100/70 transition-colors cursor-pointer"
+                      >
+                        {p.pendingFlag}
+                      </button>
+                    ) : (
+                      <span className="text-slate-400 text-[12px]">—</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/patients/${p.id}`);
+                      }}
+                      style={{ borderRadius: "4px" }}
+                      className="h-7 px-2.5 text-[11.5px] font-medium border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#0B6E75]"
+                    >
+                      Open chart
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

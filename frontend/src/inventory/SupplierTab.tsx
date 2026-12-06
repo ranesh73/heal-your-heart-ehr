@@ -47,13 +47,10 @@ export function SupplierTab({
         }}
       >
         <div>
-          <h3 style={{ margin: "0 0 2px", fontSize: 16, color: "#0f172a" }}>Medical Suppliers Directory</h3>
-          <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-            Authorized pharmaceutical distributors, manufacturers, and medical supply vendors.
-          </p>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#0f172a" }}>Suppliers</h3>
         </div>
         <Button variant="primary" onClick={onOpenSupplierModal} aria-label="Add Supplier">
-          <Plus size={15} style={{ marginRight: 6 }} /> Supplier
+          <Plus size={15} style={{ marginRight: 6 }} /> Add supplier
         </Button>
       </div>
 
@@ -62,20 +59,20 @@ export function SupplierTab({
       ) : suppliers.length === 0 ? (
         <Empty
           title="No suppliers registered"
-          body="Add clinical distributors or vendors to assign them to stock batches and purchase orders using the + Supplier button above."
+          body="Add clinical distributors or vendors to assign them to stock batches and purchase orders."
         />
       ) : (
-        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8, overflowX: "auto" }}>
+        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 6, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
             <thead>
-              <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Supplier</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Contact Person</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Contact Numbers</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Address</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>E-Mail</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600 }}>Notes</th>
-                <th style={{ padding: "12px 14px", fontWeight: 600, textAlign: "right" }}>Actions</th>
+              <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Supplier</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Contact person</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Phone</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Address</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Email</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>Notes</th>
+                <th style={{ padding: "8px 12px", fontWeight: 500, fontSize: 12, textTransform: "none", letterSpacing: 0, textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
