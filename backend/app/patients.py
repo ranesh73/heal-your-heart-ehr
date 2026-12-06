@@ -41,7 +41,7 @@ router=APIRouter(prefix='/api/patients')
 
 
 @router.get('')
-def patients(q:str='',offset:int=0,limit:int=100,active:bool|None=None,c=Depends(context)):
+def patients(q:str='',offset:int=0,limit:int=50,active:bool|None=None,c=Depends(context)):
     if len(q)>100 or offset<0 or not 1<=limit<=200: raise HTTPException(422,'Invalid search or page')
     query=select(m.Patient).join(m.PatientFacility).where(m.PatientFacility.facility_id==c.facility_id)
     if active is not None:
@@ -142,13 +142,15 @@ async def import_patients(file: UploadFile = File(...), c=Depends(context)):
         raise HTTPException(422, f"Missing required column(s): {', '.join(missing_cols)}")
     
     data_rows = rows[1:]
-    if len(data_rows) > 500:
-        raise HTTPException(422, "You can only import a maximum of 500 patients.")
+    if len(data_rows) > 25000:
+        raise HTTPException(422, "You can import a maximum of 25,000 patients per file.")
     
     branch = c.db.get(m.Facility, c.facility_id)
     imported = []
     skipped = []
     errors = []
+    pending_in_batch = 0
+    BATCH_SIZE = 500
 
     for idx, r in enumerate(data_rows, start=2):
         if not r or all(not cell.strip() for cell in r):
@@ -242,8 +244,13 @@ async def import_patients(file: UploadFile = File(...), c=Depends(context)):
         c.db.flush()
         c.db.add(m.PatientFacility(patient_id=patient.id, facility_id=c.facility_id))
         imported.append({"id": patient.id, "name": f"{patient.first_name} {patient.last_name}", "mrn": patient.mrn})
+        pending_in_batch += 1
+        if pending_in_batch >= BATCH_SIZE:
+            c.db.commit()
+            pending_in_batch = 0
     
     c.audit('import_patients', branch, f"Imported {len(imported)} patients, skipped {len(skipped)}")
+    c.db.commit()
     return {
         "imported": len(imported),
         "skipped": len(skipped),

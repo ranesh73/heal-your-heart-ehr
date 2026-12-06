@@ -162,6 +162,21 @@ def shutdown_background_tasks():
 @app.get('/api/health')
 def health(): return {'status':'ok','mode':'development','external_integrations':False}
 
+
+@app.get('/healthz')
+def healthz():
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import text
+    from .db import SessionLocal
+    db = SessionLocal()
+    try:
+        db.execute(text('SELECT 1'))
+        return {'status': 'ok', 'db': 'connected'}
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={'status': 'error', 'detail': str(exc)})
+    finally:
+        db.close()
+
 FRONTEND = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 FRONTEND_PUBLIC = Path(__file__).resolve().parents[2] / 'frontend' / 'public'
 

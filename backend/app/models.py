@@ -118,8 +118,8 @@ class Availability(Entity, Base):
 class Patient(Entity, Base):
     __tablename__ = 'patients'
     mrn = Column(String(40), unique=True, nullable=False)
-    first_name = Column(String(80), nullable=False)
-    last_name = Column(String(80), nullable=False)
+    first_name = Column(String(80), nullable=False, index=True)
+    last_name = Column(String(80), nullable=False, index=True)
     dob = Column(Date, nullable=False)
     sex = Column(String(20), nullable=False)
     primary_facility_id = Column(ForeignKey('facilities.id'), nullable=False)

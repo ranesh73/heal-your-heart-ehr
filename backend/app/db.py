@@ -32,9 +32,10 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 if engine.dialect.name == 'sqlite':
     @event.listens_for(engine, 'connect')
     def sqlite_constraints(connection, _):
-        connection.execute('PRAGMA foreign_keys=ON')
         connection.execute('PRAGMA journal_mode=WAL')
-        connection.execute('PRAGMA busy_timeout=30000')
+        connection.execute('PRAGMA busy_timeout=5000')
+        connection.execute('PRAGMA synchronous=NORMAL')
+        connection.execute('PRAGMA foreign_keys=ON')
 
 
 def init_db():
