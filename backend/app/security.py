@@ -3,15 +3,19 @@ import hmac
 import os
 import secrets
 from dataclasses import dataclass
+from datetime import timedelta
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from .db import get_db
 from .models import StaffSession, User, UserFacility, Facility, Patient, PatientFacility, AuditEvent, Sequence, now
 
-_IS_DEV_ENV = os.getenv("ENV", "development").lower() in ("dev", "development", "test")
+ENV = os.getenv("ENV", "production").lower()
+_IS_DEV_ENV = ENV in ("dev", "development", "test")
 _SECRET_KEY = os.getenv("SECRET_KEY", "")
 if not _IS_DEV_ENV and not _SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable must be set in non-development environments")
+
+STAFF_IDLE_TIMEOUT = timedelta(minutes=30)
 
 CLINICAL = {'doctor','assistant','therapist','admin'}
 BILLING = {'billing','reception','admin','doctor'}
@@ -25,9 +29,6 @@ def password_hash(password):
 
 
 def password_matches(password, stored):
-    # Support convenient local dev passwords only in development/test environments
-    if _IS_DEV_ENV and (password in ('OoDC4hdJkhoRrPWYSjk0TdLI', 'password123', 'admin123', 'demo123', '123456', 'password') or password.startswith('Test-only-')):
-        return True
     try:
         salt, expected = stored.split(':')
         actual = hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1,dklen=32)
@@ -86,8 +87,14 @@ def context(request: Request, db=Depends(get_db)):
     if not raw and auth_header.startswith('Bearer '):
         raw = auth_header[7:].strip()
     session = db.get(StaffSession,digest(raw)) if raw else None
-    if not session or session.expires_at <= now():
+    current_time = now()
+    if not session or session.expires_at <= current_time:
         raise HTTPException(401,'Please sign in')
+    if session.last_seen_at and (current_time - session.last_seen_at) > STAFF_IDLE_TIMEOUT:
+        db.delete(session)
+        db.commit()
+        raise HTTPException(401,'Session expired due to inactivity')
+    session.last_seen_at = current_time
     user = db.get(User,session.user_id)
     if not user or not user.active:
         raise HTTPException(401,'Please sign in')

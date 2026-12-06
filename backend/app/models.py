@@ -68,6 +68,7 @@ class StaffSession(Base):
     csrf = Column(String(64), nullable=False)
     user_id = Column(ForeignKey('users.id'), nullable=False)
     expires_at = Column(DateTime, nullable=False)
+    last_seen_at = Column(DateTime, nullable=True)
 
 
 class LoginAttempt(Entity, Base):
@@ -1295,6 +1296,7 @@ class PatientPhrAccount(Entity, Base):
     password_hash = Column(String(255), nullable=False)
     pin_hash = Column(String(255), nullable=True)  # 4-digit PIN hash
     is_active = Column(Boolean, nullable=False, default=True)
+    must_change_password = Column(Boolean, nullable=False, default=False)
     last_login_at = Column(DateTime, nullable=True)
 
 

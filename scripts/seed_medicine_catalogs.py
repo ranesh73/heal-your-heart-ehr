@@ -3,6 +3,7 @@ Idempotently seed all 219 exact medicine master catalogue records from Part 10 o
 and seed standard inventory categories into the master database.
 """
 from datetime import datetime
+import os
 from pathlib import Path
 import sqlite3
 import uuid
@@ -245,7 +246,8 @@ STANDARD_CATEGORIES = [
 
 def seed():
     root = Path(__file__).resolve().parents[1]
-    db_path = root / "backend" / "data" / "ehr.db"
+    data_dir = Path(os.getenv("EHR_DATA_DIR", root / "backend" / "data"))
+    db_path = data_dir / "ehr.db"
     if not db_path.exists():
         print(f"Error: {db_path} not found")
         return

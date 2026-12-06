@@ -743,11 +743,10 @@ def download(identifier:str, inline: bool = False, c=Depends(context)):
                 row = c.db.get(m.Document, proc.document_id)
         if not row:
             raise HTTPException(404, 'Document file is unavailable')
+        if getattr(row, 'facility_id', c.facility_id) != c.facility_id:
+            raise HTTPException(403, 'Document is not available in this branch')
         if hasattr(row, 'patient_id') and row.patient_id:
-            try:
-                c.patient(row.patient_id)
-            except Exception:
-                pass
+            c.patient(row.patient_id)
 
     path = DATA_DIR / 'documents' / row.storage_key
     file_bytes = None
@@ -891,8 +890,10 @@ def delete_injection_catalog(identifier: str, c=Depends(context)):
 
 @router.get('/injections/orders')
 def list_injection_orders(patient_id: str | None = None, status: str | None = None, ordered_by: str | None = None, q: str | None = None, c=Depends(context)):
-    query = select(m.InjectionOrder)
+    c.allow(CLINICAL)
+    query = select(m.InjectionOrder).where(m.InjectionOrder.facility_id == c.facility_id)
     if patient_id:
+        c.patient(patient_id)
         query = query.where(m.InjectionOrder.patient_id == patient_id)
     if status:
         if status == 'pending_partial':

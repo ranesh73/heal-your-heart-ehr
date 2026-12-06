@@ -686,7 +686,7 @@ export function ReferralFormView({
   // Sync Rich Text Content
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== referralNotes) {
-      editorRef.current.innerHTML = referralNotes;
+      editorRef.current.innerHTML = DOMPurify.sanitize(referralNotes);
     }
   }, []);
 

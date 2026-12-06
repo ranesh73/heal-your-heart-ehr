@@ -23,6 +23,8 @@ from .identity import context
 from . import models as m
 from .settings_router import load_store, save_store
 
+BILLING_ADMIN_ROLES = {'billing', 'admin'}
+
 router = APIRouter(prefix="", tags=["billing-settings"])
 
 # ----------------------------------------------------------------------------
@@ -543,6 +545,7 @@ def search_billing_products(
 @router.post("/api/settings/billing/procedure-codes")
 @router.post("/settings/billing/procedure-codes")
 def create_procedure_code(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     code = payload.get("code", "").strip()
     desc = payload.get("description", "").strip() or payload.get("name", "").strip()
     if not code or not desc:
@@ -589,6 +592,7 @@ def create_procedure_code(payload: Dict[str, Any], c: context = Depends(context)
 @router.put("/api/settings/billing/procedure-codes/{item_id}")
 @router.put("/settings/billing/procedure-codes/{item_id}")
 def update_procedure_code(item_id: str, payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -627,6 +631,7 @@ def update_procedure_code(item_id: str, payload: Dict[str, Any], c: context = De
 @router.delete("/api/settings/billing/procedure-codes/{item_id}")
 @router.delete("/settings/billing/procedure-codes/{item_id}")
 def delete_procedure_code(item_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -665,6 +670,7 @@ def get_fee_schedule_settings(c: context = Depends(context)):
 @router.put("/api/settings/billing/fee-schedules-settings")
 @router.put("/settings/billing/fee-schedules-settings")
 def update_fee_schedule_settings(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -745,6 +751,7 @@ def get_fee_schedule(fs_id: str, c: context = Depends(context)):
 @router.post("/api/settings/billing/fee-schedules")
 @router.post("/settings/billing/fee-schedules")
 def create_fee_schedule(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     name = payload.get("name", "").strip()
     if not name:
         raise HTTPException(status_code=400, detail="Fee schedule name is required")
@@ -787,6 +794,7 @@ def create_fee_schedule(payload: Dict[str, Any], c: context = Depends(context)):
 @router.put("/api/settings/billing/fee-schedules/{fs_id}")
 @router.put("/settings/billing/fee-schedules/{fs_id}")
 def update_fee_schedule(fs_id: str, payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -818,6 +826,7 @@ def update_fee_schedule(fs_id: str, payload: Dict[str, Any], c: context = Depend
 @router.delete("/api/settings/billing/fee-schedules/{fs_id}")
 @router.delete("/settings/billing/fee-schedules/{fs_id}")
 def delete_fee_schedule(fs_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -888,6 +897,7 @@ def get_billing_account_settings(c: context = Depends(context)):
 @router.put("/api/settings/billing/account-settings")
 @router.put("/settings/billing/account-settings")
 def update_billing_account_settings(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -937,6 +947,7 @@ def list_payment_methods(c: context = Depends(context)):
 @router.post("/api/settings/billing/payment-methods")
 @router.post("/settings/billing/payment-methods")
 def add_payment_method(payload: Dict[str, str], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     name = payload.get("name", "").strip()
     if not name:
         raise HTTPException(status_code=400, detail="Payment method name is required")
@@ -957,6 +968,7 @@ def add_payment_method(payload: Dict[str, str], c: context = Depends(context)):
 @router.delete("/api/settings/billing/payment-methods/{item_id}")
 @router.delete("/settings/billing/payment-methods/{item_id}")
 def delete_payment_method(item_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -987,6 +999,7 @@ def list_write_off_types(c: context = Depends(context)):
 @router.post("/api/settings/billing/write-off-types")
 @router.post("/settings/billing/write-off-types")
 def add_write_off_type(payload: Dict[str, str], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     name = payload.get("name", "").strip()
     if not name:
         raise HTTPException(status_code=400, detail="Write-off type name is required")
@@ -1007,6 +1020,7 @@ def add_write_off_type(payload: Dict[str, str], c: context = Depends(context)):
 @router.delete("/api/settings/billing/write-off-types/{item_id}")
 @router.delete("/settings/billing/write-off-types/{item_id}")
 def delete_write_off_type(item_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1046,6 +1060,7 @@ def list_taxes(c: context = Depends(context)):
 @router.post("/api/settings/billing/taxes")
 @router.post("/settings/billing/taxes")
 def add_tax(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     name = payload.get("name", "").strip()
     percent = float(payload.get("percentage", 0.0))
     if not name:
@@ -1067,6 +1082,7 @@ def add_tax(payload: Dict[str, Any], c: context = Depends(context)):
 @router.delete("/api/settings/billing/taxes/{item_id}")
 @router.delete("/settings/billing/taxes/{item_id}")
 def delete_tax(item_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1113,6 +1129,7 @@ def get_patient_billing_automation(c: context = Depends(context)):
 @router.put("/api/settings/billing/patient-automation")
 @router.put("/settings/billing/patient-automation")
 def update_patient_billing_automation(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -1174,6 +1191,7 @@ def list_lab_mappings(lab: Optional[str] = None, q: Optional[str] = None, c: con
 @router.put("/api/settings/billing/lab-mappings/{mapping_id}")
 @router.put("/settings/billing/lab-mappings/{mapping_id}")
 def update_lab_mapping(mapping_id: str, payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1197,6 +1215,7 @@ def update_lab_mapping(mapping_id: str, payload: Dict[str, Any], c: context = De
 @router.post("/api/settings/billing/lab-mappings/unmap")
 @router.post("/settings/billing/lab-mappings/unmap")
 def unmap_lab_mappings(payload: Dict[str, List[str]], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     ids = payload.get("ids", [])
     if not ids:
         return {"message": "No tests specified"}
@@ -1238,6 +1257,7 @@ def get_packages_settings(c: context = Depends(context)):
 @router.put("/api/settings/billing/packages-settings")
 @router.put("/settings/billing/packages-settings")
 def update_packages_settings(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -1299,6 +1319,7 @@ def list_billing_packages(q: Optional[str] = None, c: context = Depends(context)
 @router.post("/api/settings/billing/packages")
 @router.post("/settings/billing/packages")
 def create_billing_package(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     name = payload.get("name", "").strip()
     if not name:
         raise HTTPException(status_code=400, detail="Package name is required")
@@ -1334,6 +1355,7 @@ def create_billing_package(payload: Dict[str, Any], c: context = Depends(context
 @router.put("/api/settings/billing/packages/{pkg_id}")
 @router.put("/settings/billing/packages/{pkg_id}")
 def update_billing_package(pkg_id: str, payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1366,6 +1388,7 @@ def update_billing_package(pkg_id: str, payload: Dict[str, Any], c: context = De
 @router.delete("/api/settings/billing/packages/{pkg_id}")
 @router.delete("/settings/billing/packages/{pkg_id}")
 def delete_billing_package(pkg_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1411,6 +1434,7 @@ def list_invoice_templates(c: context = Depends(context)):
 @router.put("/api/settings/billing/invoice-templates/{tmpl_id}/set-default")
 @router.put("/settings/billing/invoice-templates/{tmpl_id}/set-default")
 def set_default_invoice_template(tmpl_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     items = c.db.scalars(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1432,6 +1456,7 @@ def set_default_invoice_template(tmpl_id: str, c: context = Depends(context)):
 @router.put("/api/settings/billing/invoice-templates/{tmpl_id}/toggle-active")
 @router.put("/settings/billing/invoice-templates/{tmpl_id}/toggle-active")
 def toggle_invoice_template_active(tmpl_id: str, c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     item = c.db.scalar(
         select(m.Catalog).where(
             m.Catalog.facility_id == c.facility_id,
@@ -1475,6 +1500,7 @@ def get_receipt_templates(c: context = Depends(context)):
 @router.put("/api/settings/billing/receipt-templates")
 @router.put("/settings/billing/receipt-templates")
 def update_receipt_templates(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow(BILLING_ADMIN_ROLES)
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -1499,26 +1525,34 @@ def update_receipt_templates(payload: Dict[str, Any], c: context = Depends(conte
 @router.get("/api/settings/billing/razorpay")
 @router.get("/settings/billing/razorpay")
 def get_razorpay_settings(c: context = Depends(context)):
+    c.allow({'admin'})
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
             m.UserPreference.section == 'billing:razorpay'
         )
     )
-    if pref and pref.data:
-        return json.loads(pref.data)
-    return {
-        "enabled": True,
-        "key_id": "rzp_live_HealYourHeartEHR2026",
-        "key_secret": "••••••••••••••••••••••••",
+    data = json.loads(pref.data) if (pref and pref.data) else {
+        "enabled": False,
+        "key_id": os.getenv("RAZORPAY_KEY_ID", ""),
         "auto_send_payment_links": True,
         "webhook_url": "https://api.healyourheart.in/webhooks/razorpay"
     }
+    data.pop("key_secret", None)
+    data.pop("webhook_secret", None)
+    data["key_secret_configured"] = bool(os.getenv("RAZORPAY_KEY_SECRET"))
+    data["webhook_secret_configured"] = bool(os.getenv("RAZORPAY_WEBHOOK_SECRET"))
+    return data
 
 
 @router.put("/api/settings/billing/razorpay")
 @router.put("/settings/billing/razorpay")
 def update_razorpay_settings(payload: Dict[str, Any], c: context = Depends(context)):
+    c.allow({'admin'})
+    sanitized = {
+        k: v for k, v in payload.items()
+        if k not in ("key_secret", "webhook_secret", "key_secret_configured", "webhook_secret_configured")
+    }
     pref = c.db.scalar(
         select(m.UserPreference).where(
             m.UserPreference.facility_id == c.facility_id,
@@ -1531,10 +1565,10 @@ def update_razorpay_settings(payload: Dict[str, Any], c: context = Depends(conte
             user_id=c.user.id,
             facility_id=c.facility_id,
             section='billing:razorpay',
-            data=json.dumps(payload)
+            data=json.dumps(sanitized)
         )
         c.db.add(pref)
     else:
-        pref.data = json.dumps(payload)
+        pref.data = json.dumps(sanitized)
     c.db.commit()
     return {"message": "Razorpay settings saved"}

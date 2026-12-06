@@ -15,7 +15,7 @@ from .patient_alerts import active_alerts_for_patients
 from .quick_notes import quick_notes_for_patients
 from .security import context, CLINICAL, BILLING, check_version, next_number
 from .serialization import serialize, patient_out, encounter_out, invoice_out, plan_out
-from .phr_service import extract_6digit_patient_id, hash_password_bcrypt
+from .phr_service import hash_password_bcrypt
 
 PHOTO_DIR = DATA_DIR / 'patient_photos'
 PHOTO_DIR.mkdir(parents=True, exist_ok=True)
@@ -91,9 +91,9 @@ def import_template(c=Depends(context)):
 
 
 @router.post('/import')
-async def import_patients(file: UploadFile = File(...), c=Depends(context)):
+def import_patients(file: UploadFile = File(...), dry_run: bool = False, c=Depends(context)):
     c.allow({'reception','admin','doctor'})
-    content = await file.read()
+    content = file.file.read()
     try:
         text_content = content.decode('utf-8-sig')
     except UnicodeDecodeError:
@@ -150,7 +150,10 @@ async def import_patients(file: UploadFile = File(...), c=Depends(context)):
     skipped = []
     errors = []
     pending_in_batch = 0
+    committed_count = 0
     BATCH_SIZE = 500
+    seen_mrns = set()
+    seen_name_dob = set()
 
     for idx, r in enumerate(data_rows, start=2):
         if not r or all(not cell.strip() for cell in r):
@@ -202,21 +205,29 @@ async def import_patients(file: UploadFile = File(...), c=Depends(context)):
             continue
 
         phone = mobile_phone or home_phone
+        name_dob_key = (first_name.lower(), last_name.lower(), parsed_dob)
         dup_conditions = [
             (func.lower(m.Patient.first_name) == first_name.lower()) &
             (func.lower(m.Patient.last_name) == last_name.lower()) &
             (m.Patient.dob == parsed_dob)
         ]
-        if phone:
-            dup_conditions.append(m.Patient.phone == phone)
-        if email:
-            dup_conditions.append((func.lower(m.Patient.email) == email.lower()) & (m.Patient.email != ''))
         if rec_id:
             dup_conditions.append(m.Patient.mrn == rec_id)
         
         existing = c.db.scalar(select(m.Patient).where(or_(*dup_conditions)))
         if existing:
             skipped.append({"row": idx, "name": f"{first_name} {last_name}", "reason": f"Duplicate of existing patient (MRN: {existing.mrn})"})
+            continue
+        if (rec_id and rec_id in seen_mrns) or name_dob_key in seen_name_dob:
+            skipped.append({"row": idx, "name": f"{first_name} {last_name}", "reason": "Duplicate row within uploaded file"})
+            continue
+
+        seen_name_dob.add(name_dob_key)
+        if rec_id:
+            seen_mrns.add(rec_id)
+
+        if dry_run:
+            imported.append({"id": None, "name": f"{first_name} {last_name}", "mrn": rec_id or "(auto)"})
             continue
         
         mrn = rec_id if rec_id and not c.db.scalar(select(m.Patient).where(m.Patient.mrn == rec_id)) else next_number(c.db, branch.code + '-MR')
@@ -247,12 +258,17 @@ async def import_patients(file: UploadFile = File(...), c=Depends(context)):
         pending_in_batch += 1
         if pending_in_batch >= BATCH_SIZE:
             c.db.commit()
+            committed_count += pending_in_batch
             pending_in_batch = 0
     
-    c.audit('import_patients', branch, f"Imported {len(imported)} patients, skipped {len(skipped)}")
-    c.db.commit()
+    if not dry_run:
+        c.audit('import_patients', branch, f"Imported {len(imported)} patients, skipped {len(skipped)}")
+        c.db.commit()
+        committed_count += pending_in_batch
     return {
-        "imported": len(imported),
+        "dry_run": dry_run,
+        "imported": 0 if dry_run else committed_count,
+        "would_import": len(imported) if dry_run else committed_count,
         "skipped": len(skipped),
         "total": len(data_rows),
         "errors": errors,
@@ -440,15 +456,14 @@ def chart(identifier:str,c=Depends(context)):
 def get_patient_phr_access(identifier: str, c=Depends(context)):
     patient = c.patient(identifier)
     acc = c.db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
-    six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
     return {
         "patient_id": patient.id,
         "mrn": patient.mrn,
         "email": patient.email or "",
-        "patient_id_6digit": six_digit_id,
         "enabled": bool(acc and acc.is_active),
         "is_active": bool(acc.is_active) if acc else False,
         "has_account": acc is not None,
+        "must_change_password": bool(acc.must_change_password) if acc else False,
         "login_url": "/phr/login",
         "last_login_at": acc.last_login_at.isoformat() if acc and acc.last_login_at else None,
     }
@@ -461,14 +476,15 @@ def enable_patient_phr_access(identifier: str, c=Depends(context)):
     if not email:
         raise HTTPException(400, "Please enter and save an Email Address for this patient before enabling PHR access.")
 
-    six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
-    hashed_pw = hash_password_bcrypt(six_digit_id)
+    temp_password = secrets.token_urlsafe(12)
+    hashed_pw = hash_password_bcrypt(temp_password)
 
     acc = c.db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
     if acc:
         acc.phone_or_email = email
         acc.password_hash = hashed_pw
         acc.is_active = True
+        acc.must_change_password = True
     else:
         # Avoid uniqueness collision on email if another test row had it
         existing = c.db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.phone_or_email == email))
@@ -480,10 +496,12 @@ def enable_patient_phr_access(identifier: str, c=Depends(context)):
             phone_or_email=email,
             password_hash=hashed_pw,
             is_active=True,
+            must_change_password=True,
             created_at=m.now(),
         )
         c.db.add(acc)
 
+    c.db.execute(delete(m.PatientPhrSession).where(m.PatientPhrSession.patient_id == patient.id))
     c.audit('enable_phr_access', patient)
     c.db.commit()
 
@@ -492,8 +510,9 @@ def enable_patient_phr_access(identifier: str, c=Depends(context)):
         "enabled": True,
         "email": email,
         "login_url": "/phr/login",
-        "default_password": six_digit_id,
-        "message": "PHR Access enabled successfully",
+        "temporary_password": temp_password,
+        "must_change_password": True,
+        "message": "PHR Access enabled with a temporary password (password change required on first login).",
     }
 
 
@@ -504,9 +523,11 @@ def reset_patient_phr_password(identifier: str, c=Depends(context)):
     if not acc:
         raise HTTPException(404, "No PHR account found for this patient. Please enable PHR access first.")
 
-    six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
-    acc.password_hash = hash_password_bcrypt(six_digit_id)
+    temp_password = secrets.token_urlsafe(12)
+    acc.password_hash = hash_password_bcrypt(temp_password)
     acc.is_active = True
+    acc.must_change_password = True
+    c.db.execute(delete(m.PatientPhrSession).where(m.PatientPhrSession.patient_id == patient.id))
     c.audit('reset_phr_password', patient)
     c.db.commit()
 
@@ -515,8 +536,9 @@ def reset_patient_phr_password(identifier: str, c=Depends(context)):
         "enabled": True,
         "email": patient.email or acc.phone_or_email,
         "login_url": "/phr/login",
-        "default_password": six_digit_id,
-        "message": f"Password reset to 6-digit Patient ID ({six_digit_id}).",
+        "temporary_password": temp_password,
+        "must_change_password": True,
+        "message": "Temporary password generated. Patient must change password on next login.",
     }
 
 

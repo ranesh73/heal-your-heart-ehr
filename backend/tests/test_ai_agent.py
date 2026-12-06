@@ -993,7 +993,9 @@ def test_phase4_agent_loop_safe_write_interception_and_injection_defense():
         "eval_count": 50
     }
 
-    with unittest.mock.patch("app.ai_service.check_ollama_status", return_value={"available": True, "provider": "ollama", "model": "qwen2.5:7b"}), \
+    import os
+    with unittest.mock.patch.dict(os.environ, {"GROQ_API_KEY": ""}, clear=False), \
+         unittest.mock.patch("app.ai_service.check_ollama_status", return_value={"available": True, "provider": "ollama", "model": "qwen2.5:7b"}), \
          unittest.mock.patch("app.ai_service.call_ollama_chat", return_value=mock_tool_call_resp):
 
         with SessionLocal() as db:

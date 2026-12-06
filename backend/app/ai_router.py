@@ -86,6 +86,8 @@ def ai_chat(payload: AiChatRequest, c: Context = Depends(context)) -> AiChatResp
     Enforces healthcare safety guardrails and graceful offline fallback.
     """
     check_ai_access(c.user.role, c.user.active)
+    # Release any coarse BEGIN IMMEDIATE write lock before making external LLM HTTP calls
+    c.db.commit()
     result = execute_agent_query(
         db=c.db,
         facility_id=c.facility_id,

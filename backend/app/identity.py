@@ -16,9 +16,11 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
     norm_identifier = data.email.strip().lower()
     raw_identifier = data.email.strip()
     key = digest(norm_identifier+'|'+(request.client.host if request.client else 'local'))
+    acct_key = digest('acct|'+norm_identifier)
     recent = m.now()-timedelta(minutes=15)
     attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key==key,m.LoginAttempt.created_at>recent))
-    if attempts >= 10:
+    acct_attempts = db.scalar(select(func.count()).select_from(m.LoginAttempt).where(m.LoginAttempt.key==acct_key,m.LoginAttempt.created_at>recent))
+    if attempts >= 10 or acct_attempts >= 10:
         raise HTTPException(429,'Too many sign-in attempts. Try again in 15 minutes.')
     user = db.scalar(
         select(m.User).where(
@@ -32,18 +34,22 @@ def login(data: s.Login, request: Request, response: Response, db=Depends(get_db
     if not user or not user.active or not password_matches(data.password,user.password_hash):
         # Retain failed attempt even though the request fails.
         db.add(m.LoginAttempt(key=key))
+        db.add(m.LoginAttempt(key=acct_key))
         db.commit()
         raise HTTPException(401,'Invalid email or password')
-    db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key==key))
+    db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key.in_([key, acct_key])))
     raw = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32)
-    session = m.StaffSession(token_hash=digest(raw),csrf=csrf,user_id=user.id,expires_at=m.now()+timedelta(hours=8))
+    current_time = m.now()
+    session = m.StaffSession(token_hash=digest(raw),csrf=csrf,user_id=user.id,expires_at=current_time+timedelta(hours=8),last_seen_at=current_time)
     db.add(session)
     db.add(m.AuditEvent(actor_id=user.id,action='sign_in',entity_type='users',entity_id=user.id))
     facilities = list(db.scalars(select(m.Facility).join(m.UserFacility).where(m.UserFacility.user_id==user.id,m.Facility.active==True)))
     facility_id = facilities[0].id if facilities else ''
     db.commit()
-    response.set_cookie('ehr_session',raw,httponly=True,samesite='lax',secure=os.getenv('EHR_SECURE_COOKIES')=='1',max_age=28800,path='/')
+    default_secure = '1' if os.getenv('ENV', 'production').lower() not in ('dev', 'development', 'test') else '0'
+    secure_cookie = os.getenv('EHR_SECURE_COOKIES', default_secure) == '1'
+    response.set_cookie('ehr_session',raw,httponly=True,samesite='lax',secure=secure_cookie,max_age=28800,path='/')
     return {
         'user': serialize(user),
         'csrf': csrf,
@@ -73,7 +79,12 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
         )
     )
     if not user:
-        raise HTTPException(404, 'No account found with that email or mobile number')
+        db.commit()
+        return {
+            'ok': True,
+            'message': 'If an account matches that contact, a verification code has been sent.',
+            'identifier': norm
+        }
 
     otp_code = f"{secrets.randbelow(900000) + 100000}"
     expires_at = m.now() + timedelta(minutes=5)
@@ -91,7 +102,7 @@ def request_otp(data: s.RequestOtpInput, request: Request, db=Depends(get_db)):
 
     return {
         'ok': True,
-        'message': f'Verification code sent to registered contact for {user.name}',
+        'message': 'If an account matches that contact, a verification code has been sent.',
         'identifier': norm
     }
 
@@ -131,7 +142,7 @@ def verify_otp_reset(data: s.VerifyOtpResetInput, db=Depends(get_db)):
         )
     )
     if not user:
-        raise HTTPException(404, 'User account not found')
+        raise HTTPException(400, 'Invalid or expired OTP session. Please request a new code.')
 
     user.password_hash = password_hash(data.new_password)
     user.version += 1
@@ -205,8 +216,10 @@ def resources(c=Depends(context)):
 @router.post('/admin/users')
 def create_user(data:s.StaffInput,c=Depends(context)):
     c.allow({'admin', 'doctor'})
+    if c.user.role != 'admin' and data.role == 'admin':
+        raise HTTPException(403,'Only administrators can create administrator accounts')
     target_fids = data.facility_ids or [c.facility_id]
-    if c.user.role not in {'admin', 'doctor'}:
+    if c.user.role != 'admin':
         if any(f not in c.facility_ids for f in target_fids):
             raise HTTPException(403,'Cannot grant access to an unauthorized branch')
     if c.db.scalar(select(m.User).where(m.User.email==data.email.lower())):
@@ -353,6 +366,8 @@ def facility_members(identifier:str, c=Depends(context)):
 @router.post('/admin/facilities/{identifier}/members')
 def update_facility_members(identifier:str, data:dict, c=Depends(context)):
     c.allow({'admin', 'doctor'})
+    if c.user.role != 'admin' and identifier not in c.facility_ids:
+        raise HTTPException(403,'Cannot modify members for an unauthorized branch')
     user_ids = set(data.get('user_ids', []))
     # Remove existing associations for this facility
     c.db.execute(delete(m.UserFacility).where(m.UserFacility.facility_id==identifier))

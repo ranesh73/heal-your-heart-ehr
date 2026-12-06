@@ -732,7 +732,11 @@ def delete_medication(med_id: int):
 def list_consultations():
     conn = get_con()
     cursor = conn.cursor()
-    response_table = template_consultation_table(cursor)
+    try:
+        response_table = template_consultation_table(cursor)
+    except sqlite3.OperationalError:
+        conn.close()
+        return []
     cursor.execute(f"SELECT * FROM {response_table} ORDER BY id DESC LIMIT 50")
     rows = cursor.fetchall()
     results = []

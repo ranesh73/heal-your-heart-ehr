@@ -74,22 +74,26 @@ def test_phr_public_config():
 
 
 def test_phr_unlock_and_dashboard():
-    # 1. Unlock with PIN
-    resp = client.post("/api/phr/auth/unlock", json={"pin": "1234"})
+    # 1. Unauthenticated PIN unlock must be rejected
+    unauth_resp = client.post("/api/phr/auth/unlock", json={"pin": "1234"})
+    assert unauth_resp.status_code == 401
+
+    # 2. Authenticate via password login, then verify PIN unlock for active session
+    headers = get_phr_headers()
+    bad_pin = client.post("/api/phr/auth/unlock", json={"pin": "1234"}, headers=headers)
+    assert bad_pin.status_code == 401
+
+    resp = client.post("/api/phr/auth/unlock", json={"pin": "4321"}, headers=headers)
     assert resp.status_code == 200
     auth_data = resp.json()
     assert auth_data["authenticated"] is True
-    assert "token" in auth_data
-    token = auth_data["token"]
 
-    headers = {"Authorization": f"Bearer {token}", "X-PHR-Token": token}
-
-    # 2. Get me
+    # 3. Get me
     me_resp = client.get("/api/phr/auth/me", headers=headers)
     assert me_resp.status_code == 200
     assert "patient" in me_resp.json()
 
-    # 3. Get Dashboard
+    # 4. Get Dashboard
     dash_resp = client.get("/api/phr/dashboard", headers=headers)
     assert dash_resp.status_code == 200
     dash_data = dash_resp.json()
@@ -98,8 +102,55 @@ def test_phr_unlock_and_dashboard():
 
 
 def get_phr_headers():
-    resp = client.post("/api/phr/auth/unlock", json={"pin": "1234"})
-    assert resp.status_code == 200
+    from app.phr_service import hash_password_bcrypt
+    db = SessionLocal()
+    try:
+        facility = db.scalar(select(m.Facility))
+        pat = db.scalar(select(m.Patient).where(m.Patient.email == "phr.test.patient@example.com"))
+        if not pat:
+            pat = m.Patient(
+                id=str(uuid4()),
+                mrn="HYN-MR-990001",
+                first_name="Anand",
+                last_name="Portal",
+                dob=date(1975, 5, 10),
+                sex="Male",
+                primary_facility_id=facility.id if facility else "fac-1",
+                email="phr.test.patient@example.com",
+                phone="+91 98400 11122",
+                active=True,
+            )
+            db.add(pat)
+            db.flush()
+            if facility:
+                db.add(m.PatientFacility(patient_id=pat.id, facility_id=facility.id))
+        acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == pat.id))
+        pw_hash = hash_password_bcrypt("TestPhrPass2026!")
+        pin_hash = hashlib.sha256(b"4321").hexdigest()
+        if not acc:
+            acc = m.PatientPhrAccount(
+                id=str(uuid4()),
+                patient_id=pat.id,
+                phone_or_email="phr.test.patient@example.com",
+                password_hash=pw_hash,
+                pin_hash=pin_hash,
+                is_active=True,
+                must_change_password=False,
+            )
+            db.add(acc)
+        else:
+            acc.password_hash = pw_hash
+            acc.pin_hash = pin_hash
+            acc.is_active = True
+        db.commit()
+    finally:
+        db.close()
+
+    resp = client.post("/api/phr/auth/login", json={
+        "identifier": "phr.test.patient@example.com",
+        "password": "TestPhrPass2026!",
+    })
+    assert resp.status_code == 200, resp.text
     token = resp.json()["token"]
     return {"Authorization": f"Bearer {token}", "X-PHR-Token": token}
 
@@ -196,27 +247,37 @@ def test_phr_access_1click_activation_workflow():
     assert status_resp.status_code == 200
     status_data = status_resp.json()
     assert status_data["enabled"] is False
-    assert status_data["patient_id_6digit"] == "000555"
+    assert "patient_id_6digit" not in status_data
     assert status_data["login_url"] == "/phr/login"
 
-    # 3. 1-Click Enable PHR Access
+    # 3. 1-Click Enable PHR Access (issues high-entropy temporary password)
     enable_resp = client.post(f"/api/patients/{patient_id}/phr-access/enable", headers=staff_headers)
     assert enable_resp.status_code == 200
     enable_data = enable_resp.json()
     assert enable_data["enabled"] is True
-    assert enable_data["default_password"] == "000555"
+    temp_password = enable_data["temporary_password"]
+    assert len(temp_password) >= 12
+    assert temp_password != "000555"
+    assert enable_data["must_change_password"] is True
     assert enable_data["email"] == "isaac.newton@demo.local"
 
-    # 4. Verify patient can log in at /api/phr/auth/login using default 6-digit ID password
-    login_resp = client.post("/api/phr/auth/login", json={
+    # Predictable MRN digits must be rejected
+    mrn_login = client.post("/api/phr/auth/login", json={
         "identifier": "isaac.newton@demo.local",
         "password": "000555",
+    })
+    assert mrn_login.status_code == 401
+
+    # 4. Verify patient can log in at /api/phr/auth/login using temporary password
+    login_resp = client.post("/api/phr/auth/login", json={
+        "identifier": "isaac.newton@demo.local",
+        "password": temp_password,
     })
     assert login_resp.status_code == 200
     patient_auth = login_resp.json()
     assert "token" in patient_auth
     assert patient_auth["patient"]["first_name"] == "Isaac"
-    assert patient_auth["is_default_password"] is True
+    assert patient_auth["patient"]["must_change_password"] is True
     patient_token = patient_auth["token"]
 
     patient_headers = {
@@ -226,7 +287,7 @@ def test_phr_access_1click_activation_workflow():
 
     # 5. Change Password
     chg_resp = client.post("/api/phr/auth/change-password", json={
-        "current_password": "000555",
+        "current_password": temp_password,
         "new_password": "NewSecretPassword2026!",
     }, headers=patient_headers)
     assert chg_resp.status_code == 200
@@ -235,7 +296,7 @@ def test_phr_access_1click_activation_workflow():
     # 6. Verify old password fails and new password succeeds
     fail_login = client.post("/api/phr/auth/login", json={
         "identifier": "isaac.newton@demo.local",
-        "password": "000555",
+        "password": temp_password,
     })
     assert fail_login.status_code == 401
 
@@ -246,17 +307,20 @@ def test_phr_access_1click_activation_workflow():
     assert succ_login.status_code == 200
     assert succ_login.json()["is_default_password"] is False
 
-    # 7. Reset password to 6-digit ID from EHR
+    # 7. Reset password from EHR (issues a new high-entropy temporary password)
     reset_resp = client.post(f"/api/patients/{patient_id}/phr-access/reset-password", headers=staff_headers)
     assert reset_resp.status_code == 200
-    assert reset_resp.json()["default_password"] == "000555"
+    reset_temp = reset_resp.json()["temporary_password"]
+    assert len(reset_temp) >= 12
+    assert reset_temp != "000555"
 
-    # Verify 6-digit ID works again after reset
+    # Verify new temporary password works after reset
     reset_login = client.post("/api/phr/auth/login", json={
         "identifier": "isaac.newton@demo.local",
-        "password": "000555",
+        "password": reset_temp,
     })
     assert reset_login.status_code == 200
+    assert reset_login.json()["patient"]["must_change_password"] is True
 
     # 8. Revoke PHR access from EHR
     disable_resp = client.post(f"/api/patients/{patient_id}/phr-access/disable", headers=staff_headers)
@@ -266,7 +330,7 @@ def test_phr_access_1click_activation_workflow():
     # 9. Verify revoked account receives 403 Forbidden
     blocked_login = client.post("/api/phr/auth/login", json={
         "identifier": "isaac.newton@demo.local",
-        "password": "000555",
+        "password": reset_temp,
     })
     assert blocked_login.status_code == 403
     assert "disabled or has been revoked" in blocked_login.json()["detail"]
@@ -396,7 +460,7 @@ def test_patient_registration_with_photo_and_phr_conditional_email():
     assert reset_resp.status_code == 200
     login_resp = client.post("/api/phr/auth/login", json={
         "identifier": p2_email,
-        "password": reset_resp.json()["default_password"],
+        "password": reset_resp.json()["temporary_password"],
     })
     assert login_resp.status_code == 200
     token_data = login_resp.json()

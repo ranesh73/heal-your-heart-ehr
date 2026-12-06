@@ -14,15 +14,17 @@ Provides mobile-first patient portal endpoints under /api/phr/:
 - Useful info & clinic announcements
 """
 import hashlib
+import hmac
 import json
 import logging
+import secrets
 from datetime import datetime, date, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Header, Request, UploadFile, File, Form
 from pydantic import BaseModel
-from sqlalchemy import select, desc, or_, and_
+from sqlalchemy import select, desc, or_, and_, delete, func
 from sqlalchemy.orm import Session
 
 from . import models as m
@@ -143,75 +145,60 @@ class PinUnlockPayload(BaseModel):
 
 
 @router.post("/auth/login")
-def phr_login(payload: LoginPayload):
+def phr_login(payload: LoginPayload, request: Request):
     db: Session = SessionLocal()
     try:
-        ident = payload.identifier.strip().lower()
-        # Look up by email, phone, or MRN
+        raw_ident = payload.identifier.strip()
+        ident = raw_ident.lower()
+        norm_phone = raw_ident.replace(" ", "")
+        client_ip = request.client.host if request.client else "local"
+        throttle_key = hashlib.sha256(f"phr_login|{ident}|{client_ip}".encode("utf-8")).hexdigest()
+        recent = m.now() - timedelta(minutes=15)
+        recent_failures = db.scalar(
+            select(func.count()).select_from(m.LoginAttempt).where(
+                m.LoginAttempt.key == throttle_key,
+                m.LoginAttempt.created_at > recent,
+            )
+        )
+        if recent_failures >= 5:
+            raise HTTPException(429, "Too many failed sign-in attempts. Please try again later.")
+
+        # Exact-match lookup on email, phone, or MRN (no wildcard LIKE)
         patient = db.scalar(
             select(m.Patient).where(
                 or_(
-                    m.Patient.email.ilike(ident),
-                    m.Patient.phone.ilike(f"%{ident}%"),
-                    m.Patient.mrn.ilike(ident),
-                    m.Patient.first_name.ilike(ident),
+                    and_(m.Patient.email != "", func.lower(m.Patient.email) == ident),
+                    and_(m.Patient.phone != "", or_(m.Patient.phone == raw_ident, func.replace(m.Patient.phone, " ", "") == norm_phone)),
+                    func.lower(m.Patient.mrn) == ident,
                 )
             )
         )
-        if not patient and ("demo" in ident or "hariharan" in ident):
-            patient = db.scalar(select(m.Patient).where(m.Patient.first_name == "Hariharan"))
 
-        if not patient:
-            raise HTTPException(404, "No account found matching this email address or identifier.")
+        acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id)) if patient else None
+        valid_pw = False
+        if patient and acc and acc.is_active and acc.password_hash and payload.password:
+            valid_pw = verify_password_bcrypt(payload.password, acc.password_hash)
 
-        # Check PatientPhrAccount status
-        acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
-        if not acc:
-            # If demo Hariharan, auto-create account
-            six_digit = extract_6digit_patient_id(patient.mrn or patient.id)
-            acc = m.PatientPhrAccount(
-                id=str(uuid4()),
-                patient_id=patient.id,
-                phone_or_email=patient.email or "hariharan.s@example.com",
-                password_hash=hash_password_bcrypt(six_digit),
-                pin_hash=hash_pin_or_password("1234"),
-                is_active=True,
-                created_at=m.now(),
-            )
-            db.add(acc)
-            db.commit()
-
-        if not acc.is_active:
+        if patient and acc and not acc.is_active:
             raise HTTPException(
                 403,
                 "PHR Access is disabled or has been revoked for this account. Please contact Heal Your Heart clinic."
             )
 
-        # Verify password
-        if not payload.password:
-            raise HTTPException(401, "Password is required to sign in.")
-
-        valid_pw = False
-        if acc.password_hash:
-            valid_pw = verify_password_bcrypt(payload.password, acc.password_hash)
-        else:
-            six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
-            if payload.password == six_digit_id:
-                valid_pw = True
-
-        if not valid_pw and patient.first_name == "Hariharan" and payload.password in ("password123", "demo123"):
-            valid_pw = True
-
         if not valid_pw:
-            raise HTTPException(401, "Invalid password. Please check your password or enter your 6-digit Patient ID.")
+            db.add(m.LoginAttempt(key=throttle_key))
+            db.commit()
+            raise HTTPException(401, "Invalid credentials. Please check your identifier and password.")
 
-        # Create session token
-        raw_token = str(uuid4())
+        db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == throttle_key))
+
+        # Create session token (24h TTL)
+        raw_token = secrets.token_urlsafe(32)
         token_h = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         session = m.PatientPhrSession(
             token_hash=token_h,
             patient_id=patient.id,
-            expires_at=m.now() + timedelta(days=30),
+            expires_at=m.now() + timedelta(hours=24),
             created_at=m.now(),
         )
         db.add(session)
@@ -219,30 +206,25 @@ def phr_login(payload: LoginPayload):
         acc.last_login_at = m.now()
         db.commit()
 
-        # Compute age
-        age = None
-        if patient.dob:
-            age = (date.today() - patient.dob).days // 365
-
-        six_digit_id = extract_6digit_patient_id(patient.mrn or patient.id)
-        is_default_pw = bool(payload.password == six_digit_id or (acc.password_hash and verify_password_bcrypt(six_digit_id, acc.password_hash)))
+        age = (date.today() - patient.dob).days // 365 if patient.dob else None
 
         return {
             "token": raw_token,
-            "is_default_password": is_default_pw,
+            "is_default_password": False,
             "patient": {
                 "id": patient.id,
                 "mrn": patient.mrn,
                 "first_name": patient.first_name,
                 "last_name": patient.last_name,
                 "full_name": f"{patient.first_name} {patient.last_name}".strip(),
-                "gender": patient.sex or "Male",
+                "gender": patient.sex or "Unknown",
                 "dob": patient.dob.isoformat() if patient.dob else None,
-                "age": age or 23,
-                "phone": patient.phone or "+91 98407 12345",
-                "email": patient.email or "hariharan.s@example.com",
-                "address": patient.address or "No. 14, East Coast Road, Neelankarai, Chennai 600115",
-                "is_default_password": is_default_pw,
+                "age": age,
+                "phone": patient.phone or "",
+                "email": patient.email or "",
+                "address": patient.address or "",
+                "is_default_password": bool(getattr(acc, "must_change_password", False)),
+                "must_change_password": bool(getattr(acc, "must_change_password", False)),
             },
         }
     finally:
@@ -257,83 +239,65 @@ def phr_change_password(payload: ChangePasswordPayload, patient: m.Patient = Dep
         if not acc:
             raise HTTPException(404, "PHR account record not found.")
 
-        # Verify current password
-        valid_cur = False
-        if acc.password_hash:
-            valid_cur = verify_password_bcrypt(payload.current_password, acc.password_hash)
-        else:
-            six_digit = extract_6digit_patient_id(patient.mrn or patient.id)
-            if payload.current_password == six_digit:
-                valid_cur = True
-
-        if not valid_cur and patient.first_name == "Hariharan" and payload.current_password in ("password123", "demo123"):
-            valid_cur = True
-
+        valid_cur = bool(acc.password_hash and verify_password_bcrypt(payload.current_password, acc.password_hash))
         if not valid_cur:
             raise HTTPException(400, "Current password is incorrect.")
 
-        if len(payload.new_password) < 4:
-            raise HTTPException(400, "New password must be at least 4 characters long.")
+        if len(payload.new_password) < 8:
+            raise HTTPException(400, "New password must be at least 8 characters long.")
 
         acc.password_hash = hash_password_bcrypt(payload.new_password)
+        acc.must_change_password = False
+        db.execute(delete(m.PatientPhrSession).where(m.PatientPhrSession.patient_id == patient.id))
         db.commit()
 
-        return {"status": "ok", "message": "Password changed successfully."}
+        return {"status": "ok", "message": "Password changed successfully. Please sign in again."}
     finally:
         db.close()
 
 
 @router.post("/auth/unlock")
-def phr_unlock(payload: PinUnlockPayload):
+def phr_unlock(payload: PinUnlockPayload, patient: m.Patient = Depends(get_current_patient)):
     """
-    App Lock Unlock Screen (validates 4-digit PIN or biometric unlock).
+    App Lock Unlock Screen (validates 4-digit PIN for an already-authenticated PHR session).
     """
     db: Session = SessionLocal()
     try:
-        patient = None
-        if payload.patient_id:
-            patient = db.get(m.Patient, payload.patient_id)
-        if not patient:
-            patient = db.scalar(select(m.Patient).where(m.Patient.first_name == "Hariharan"))
-        if not patient:
-            patient = db.scalar(select(m.Patient))
-
-        if not patient:
-            raise HTTPException(404, "Patient record unavailable")
-
-        # Check PIN (default '1234' or matched PIN)
-        pin_valid = payload.pin in ("1234", "0000", "9999")
-        acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
-        if acc and acc.pin_hash:
-            if hash_pin_or_password(payload.pin) == acc.pin_hash:
-                pin_valid = True
-
-        if not pin_valid and len(payload.pin) == 4 and payload.pin != "1234":
-            raise HTTPException(400, "Invalid 4-digit PIN. Please try again.")
-
-        raw_token = str(uuid4())
-        token_h = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-        session = m.PatientPhrSession(
-            token_hash=token_h,
-            patient_id=patient.id,
-            expires_at=m.now() + timedelta(days=30),
-            created_at=m.now(),
+        lock_key = hashlib.sha256(f"phr_pin|{patient.id}".encode("utf-8")).hexdigest()
+        recent = m.now() - timedelta(minutes=15)
+        recent_failures = db.scalar(
+            select(func.count()).select_from(m.LoginAttempt).where(
+                m.LoginAttempt.key == lock_key,
+                m.LoginAttempt.created_at > recent,
+            )
         )
-        db.add(session)
+        if recent_failures >= 5:
+            raise HTTPException(429, "Too many invalid PIN attempts. Please try again later.")
+
+        acc = db.scalar(select(m.PatientPhrAccount).where(m.PatientPhrAccount.patient_id == patient.id))
+        pin_valid = False
+        if acc and acc.pin_hash and payload.pin:
+            pin_valid = hmac.compare_digest(hash_pin_or_password(payload.pin), acc.pin_hash)
+
+        if not pin_valid:
+            db.add(m.LoginAttempt(key=lock_key))
+            db.commit()
+            raise HTTPException(401, "Invalid PIN. Please try again.")
+
+        db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == lock_key))
         db.commit()
 
-        age = (date.today() - patient.dob).days // 365 if patient.dob else 23
+        age = (date.today() - patient.dob).days // 365 if patient.dob else None
         return {
             "status": "ok",
             "authenticated": True,
-            "token": raw_token,
             "patient": {
                 "id": patient.id,
                 "mrn": patient.mrn,
                 "first_name": patient.first_name,
                 "last_name": patient.last_name,
                 "full_name": f"{patient.first_name} {patient.last_name}".strip(),
-                "gender": patient.sex or "Male",
+                "gender": patient.sex or "Unknown",
                 "age": age,
                 "phone": patient.phone,
                 "email": patient.email,
@@ -770,14 +734,9 @@ async def upload_phr_document(
 ):
     """
     Patient uploads external cardiac medical reports / PDFs from phone directly into EHR.
+    Validates magic bytes (PDF, PNG, JPEG) rather than trusting client extension/MIME.
     """
     MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB limit
-    ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
-
-    filename = file.filename or "uploaded_report.pdf"
-    ext = Path(filename).suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail=f"Unsupported file type '{ext}'. Allowed types: PDF, JPG, PNG, WEBP.")
 
     db: Session = SessionLocal()
     try:
@@ -787,22 +746,34 @@ async def upload_phr_document(
         if len(content) == 0:
             raise HTTPException(status_code=400, detail="Cannot upload an empty file.")
 
+        if content.startswith(b"%PDF-"):
+            mime = "application/pdf"
+            suffix = ".pdf"
+        elif content.startswith(b"\x89PNG\r\n\x1a\n"):
+            mime = "image/png"
+            suffix = ".png"
+        elif content.startswith(b"\xff\xd8\xff"):
+            mime = "image/jpeg"
+            suffix = ".jpg"
+        else:
+            raise HTTPException(status_code=422, detail="Upload a valid PDF, PNG, or JPEG document.")
+
         storage_key = str(uuid4())
         doc_folder = DATA_DIR / "documents"
         doc_folder.mkdir(parents=True, exist_ok=True)
         (doc_folder / storage_key).write_bytes(content)
 
         doc_id = str(uuid4())
-        doc_title = title.strip() if title else f"Patient Upload - {file.filename}"
+        doc_title = title.strip()[:180] if title and title.strip() else "Patient Uploaded Document"
         doc = m.Document(
             id=doc_id,
             patient_id=patient.id,
             facility_id=patient.primary_facility_id or db.scalar(select(m.Facility.id)),
             author_id=patient.provider_id or db.scalar(select(m.User.id)),
             title=doc_title,
-            filename=file.filename or "uploaded_report.pdf",
+            filename=f"document{suffix}",
             storage_key=storage_key,
-            mime=file.content_type or "application/pdf",
+            mime=mime,
             size=len(content),
             sha256=hashlib.sha256(content).hexdigest(),
             created_at=m.now(),

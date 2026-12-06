@@ -9,7 +9,16 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from . import identity, patients, scheduling, clinical, consultations, eecp, operations, settings_router, templates_router, catalogue_service, rx_service, immunization_service, settings_modules_service, billing_service, waiting_list, flowsheets, tasks_workflow, recalls, patient_alerts, quick_notes, referrals, analytics, ai_router, workflow_router, device_imports_router, phr_router, phr_settings_router, phr_service
 
-app=FastAPI(title='Heal Your Heart EHR',version='0.1.0',docs_url='/docs',redoc_url='/redoc',openapi_url='/openapi.json')
+_ENV = os.getenv('ENV', 'production').lower()
+_IS_DEV_ENV = _ENV in ('dev', 'development', 'test')
+
+app=FastAPI(
+    title='Heal Your Heart EHR',
+    version='0.1.0',
+    docs_url='/docs' if _IS_DEV_ENV else None,
+    redoc_url='/redoc' if _IS_DEV_ENV else None,
+    openapi_url='/openapi.json' if _IS_DEV_ENV else None,
+)
 app.include_router(immunization_service.router, prefix="/api/settings/immunization")
 app.include_router(immunization_service.router, prefix="/settings/immunization")
 app.include_router(settings_modules_service.router)
@@ -24,6 +33,8 @@ for router in (identity.router,patients.router,scheduling.router,clinical.router
 
 @app.get('/api/docs', include_in_schema=False)
 def api_docs_redirect():
+    if not _IS_DEV_ENV:
+        return JSONResponse({'detail': 'Not found'}, status_code=404)
     from fastapi.responses import RedirectResponse
     return RedirectResponse(url='/docs')
 
@@ -50,19 +61,18 @@ async def headers(request:Request,call_next):
         path.startswith('/documents/') or
         path.startswith('/api/device-imports/') or
         path.startswith('/device-imports/') or
-        path.startswith('/api/phr/') or
-        path.startswith('/phr/') or
-        path == '/phr' or
         'pdf' in path or
         'inline=true' in str(request.url.query).lower()
     )
-    if is_doc_stream:
+    if is_doc_stream and not path.startswith('/api/phr/'):
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *; connect-src 'self' *; frame-ancestors 'self'; object-src 'self' data: blob: *; base-uri 'self'; form-action 'self'"
+        response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; object-src 'self' data: blob:; base-uri 'self'; form-action 'self'"
         response.headers['Cache-Control'] = 'private, max-age=3600'
     else:
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        if path.startswith('/api/phr/'):
+            response.headers['Cache-Control'] = 'no-store'
     return response
 
 
@@ -87,6 +97,9 @@ async def unexpected_error(request,exc):
 
 @app.on_event('startup')
 def startup_sync():
+    from . import db as app_db
+    if not _IS_DEV_ENV and app_db.DATABASE_URL.startswith('sqlite') and not app_db.DB_FILE.exists():
+        raise RuntimeError(f"SQLite database not found at {app_db.DB_FILE}. Run 'alembic upgrade head' and 'scripts/create_admin.py' before starting in production.")
     try:
         from . import db
         db.init_db()
@@ -172,8 +185,9 @@ def healthz():
     try:
         db.execute(text('SELECT 1'))
         return {'status': 'ok', 'db': 'connected'}
-    except Exception as exc:
-        return JSONResponse(status_code=503, content={'status': 'error', 'detail': str(exc)})
+    except Exception:
+        logging.getLogger('ehr').exception('Healthz database check failed')
+        return JSONResponse(status_code=503, content={'status': 'error', 'detail': 'Database unavailable'})
     finally:
         db.close()
 
@@ -199,7 +213,10 @@ if FRONTEND.exists():
     def spa(path: str):
         if path.startswith('api/') or path in ('docs', 'redoc', 'openapi.json'):
             return JSONResponse({'detail': 'Not found'}, status_code=404)
-        target = FRONTEND / path
+        frontend_root = FRONTEND.resolve()
+        target = (frontend_root / path).resolve()
+        if not target.is_relative_to(frontend_root):
+            return JSONResponse({'detail': 'Not found'}, status_code=404)
         if path and target.is_file():
             media_type = None
             if path.endswith('.webmanifest') or path.endswith('.json'):

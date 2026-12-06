@@ -3,7 +3,8 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-# Set up isolated test data dir for pytest sessions before any app imports
+# Set up isolated test data dir and test env for pytest sessions before any app imports
+os.environ.setdefault('ENV', 'test')
 if 'EHR_DATA_DIR' not in os.environ:
     os.environ['EHR_DATA_DIR'] = tempfile.mkdtemp(prefix='ehr-tests-')
 
@@ -23,7 +24,7 @@ from app.models import User
 from app.seed import seed
 from app.security import password_hash
 
-PASSWORD = 'Test-only-' + uuid4().hex
+PASSWORD = os.environ.setdefault('EHR_TEST_PASSWORD', 'Test-only-' + uuid4().hex)
 
 @pytest.fixture(scope='session', autouse=True)
 def setup_test_suite():
@@ -36,6 +37,10 @@ def setup_test_suite():
                 if u:
                     u.password_hash = password_hash(PASSWORD)
         db.commit()
+    import sys
+    repo_root = str(Path(__file__).resolve().parents[2])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
     try:
         from scripts.seed_medicine_catalogs import seed as seed_meds
         seed_meds()

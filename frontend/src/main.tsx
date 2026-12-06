@@ -641,10 +641,15 @@ function Workspace() {
         onNewAppointment={() => setModal("appointment")}
         notify={notify}
         onLogout={async () => {
-          await api("/auth/logout", "POST", {});
-          setSession("", "");
-          qc.clear();
-          navigate("/");
+          try {
+            await api("/auth/logout", "POST", {});
+          } finally {
+            const { clearClinicalLocalStorage } = await import("./api");
+            clearClinicalLocalStorage();
+            setSession("", "");
+            qc.clear();
+            navigate("/");
+          }
         }}
         onSwitchRole={async (email) => {
           try {

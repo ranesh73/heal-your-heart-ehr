@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 # This suite is isolated from the local demonstration database.
-os.environ['EHR_DATA_DIR']=tempfile.mkdtemp(prefix='ehr-tests-')
+os.environ.setdefault('EHR_DATA_DIR', tempfile.mkdtemp(prefix='ehr-tests-'))
 if os.getenv('EHR_TEST_DATABASE_URL'):
     if not os.environ['EHR_TEST_DATABASE_URL'].split('?',1)[0].endswith('_test'):
         raise RuntimeError('Test database name must end in _test')
@@ -51,8 +51,9 @@ def patient(c,name=None):
     return ok(c.post('/api/patients',json={'first_name':name or 'Workflow'+uuid4().hex[:8],'last_name':'Synthetic','dob':'1970-01-12','sex':'Female','facility_ids':[c.headers['X-Facility-ID']]}))
 
 
-def staff(c,role):
-    return next(x for x in ok(c.get('/api/staff')) if x['role']==role)
+def staff(c,role='doctor'):
+    members = ok(c.get('/api/staff'))
+    return next((x for x in members if x['role']==role and x.get('email')==f'{role}@demo.local'), next(x for x in members if x['role']==role))
 
 
 def date_slot(day=1,hour=10):

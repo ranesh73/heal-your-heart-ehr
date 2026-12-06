@@ -15,6 +15,29 @@ export function setSession(nextCsrf: string, nextBranch?: string) {
   csrf = nextCsrf;
   if (nextBranch !== undefined) branch = nextBranch;
 }
+export function clearClinicalLocalStorage() {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith("hyh_encounter_") ||
+          k.startsWith("hyh_soap_") ||
+          k.includes("angiography") ||
+          k.includes("ecg") ||
+          k.includes("echo"))
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export async function api<T = any>(
   path: string,
   method = "GET",
@@ -32,14 +55,6 @@ export async function api<T = any>(
         : JSON.stringify(body);
 
   try {
-    const storedToken =
-      (typeof localStorage !== "undefined" &&
-        (localStorage.getItem("token") ||
-          localStorage.getItem("auth_token") ||
-          localStorage.getItem("ehr_token"))) ||
-      (typeof sessionStorage !== "undefined" &&
-        (sessionStorage.getItem("token") || sessionStorage.getItem("auth_token")));
-
     const response = await fetch(cleanPath, {
       method,
       credentials: "same-origin",
@@ -47,22 +62,13 @@ export async function api<T = any>(
         ...(isForm ? {} : { "Content-Type": "application/json" }),
         "X-CSRF-Token": csrf,
         "X-Facility-ID": branch,
-        ...(storedToken ? { Authorization: `Bearer ${storedToken}` } : {}),
       },
       body: payload,
     });
     if (!response.ok) {
       if (response.status === 401) {
         csrf = "";
-        if (typeof localStorage !== "undefined") {
-          localStorage.removeItem("token");
-          localStorage.removeItem("auth_token");
-          localStorage.removeItem("ehr_token");
-        }
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.removeItem("token");
-          sessionStorage.removeItem("auth_token");
-        }
+        clearClinicalLocalStorage();
         if (
           typeof window !== "undefined" &&
           !window.location.hash.startsWith("#/login") &&

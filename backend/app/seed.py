@@ -11,14 +11,17 @@ from .security import password_hash, next_number
 
 
 def seed(db,password):
-    if db.scalar(select(m.User)):
+    if db.scalar(select(m.User).where(m.User.email == 'doctor@demo.local')):
         return False
     branches=[]
     for code,name,beds in [('HYN','Neelankarai',13),('HYR','Royapettah',3),('HYM','Manapakkam',2),('HYT','Tirunelveli',3),('HYD','Madurai',2)]:
-        branch=m.Facility(code=code,name='Heal Your Heart · '+name,address='Demonstration facility · Tamil Nadu')
-        db.add(branch); db.flush(); branches.append(branch)
-        for n in range(1,beds+1): db.add(m.Resource(facility_id=branch.id,name=f'EECP Room {n:02}',kind='EECP bed'))
-        db.add(m.Resource(facility_id=branch.id,name='Consultation room',kind='Consultation room'))
+        branch = db.scalar(select(m.Facility).where(m.Facility.code == code))
+        if not branch:
+            branch=m.Facility(code=code,name='Heal Your Heart · '+name,address='Demonstration facility · Tamil Nadu')
+            db.add(branch); db.flush()
+            for n in range(1,beds+1): db.add(m.Resource(facility_id=branch.id,name=f'EECP Room {n:02}',kind='EECP bed'))
+            db.add(m.Resource(facility_id=branch.id,name='Consultation room',kind='Consultation room'))
+        branches.append(branch)
     users={}
     for role,name in [('admin','Dev Administrator'),('doctor','Dr. Ananya Demo'),('assistant','Nila Demo'),('therapist','Kavin Demo'),('reception','Priya Demo'),('billing','Dev Billing')]:
         user=m.User(name=name,email=role+'@demo.local',role=role,password_hash=password_hash(password)); db.add(user); db.flush(); users[role]=user
